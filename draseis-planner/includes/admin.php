@@ -175,13 +175,21 @@ function g5d_sanitize( $input ) {
 	$code     = isset( $input['code'] ) ? trim( (string) $input['code'] ) : '';
 	$code_old = isset( $old['code'] ) ? (string) $old['code'] : '';
 	$code_ver = isset( $old['code_ver'] ) ? (int) $old['code_ver'] : 0;
+	// Νέος κωδικός: ίδιοι κανόνες με το Exams Planner (1.5.2). Ο αποθηκευμένος κωδικός συνεχίζει να ισχύει όπως είναι.
 	if ( '' === $code ) {
 		$code = $code_old;
-	} elseif ( mb_strlen( $code ) < 4 ) {
-		add_settings_error( 'g5d', 'g5d_code', 'Ο κωδικός καθηγητών πρέπει να έχει τουλάχιστον 4 χαρακτήρες. Ο προηγούμενος διατηρήθηκε.' );
+	} elseif ( $code !== $code_old && g5d_code_problems( $code ) ) {
+		add_settings_error( 'g5d', 'g5d_code', 'Ο κωδικός καθηγητών δεν άλλαξε: πρέπει να έχει τουλάχιστον 8 λατινικούς χαρακτήρες, με κεφαλαίο, μικρό, αριθμό και ένα σύμβολο (# $ ! %).' );
 		$code = $code_old;
 	} elseif ( $code !== $code_old ) {
 		$code_ver++;
+	}
+	$access     = ( isset( $input['access'] ) && 'sso' === $input['access'] ) ? 'sso' : 'code';
+	$access_old = isset( $old['access'] ) ? (string) $old['access'] : 'code';
+	// Αλλαγή από ΠΣΔ σε κοινό κωδικό: δεν ενεργοποιείται αδύναμος (ή κενός) αποθηκευμένος κωδικός.
+	if ( 'code' === $access && 'code' !== $access_old && g5d_code_problems( $code ) ) {
+		add_settings_error( 'g5d', 'g5d_access', 'Η είσοδος δεν άλλαξε σε «κοινό κωδικό καθηγητών»: ο αποθηκευμένος κωδικός δεν πληροί τους κανόνες. Γράψτε νέο κωδικό και πατήστε ξανά «Αποθήκευση».' );
+		$access = $access_old;
 	}
 	return array(
 		'code'          => $code,
@@ -189,7 +197,7 @@ function g5d_sanitize( $input ) {
 		'calendar_id'   => sanitize_text_field( isset( $input['calendar_id'] ) ? $input['calendar_id'] : '' ),
 		'cache_minutes' => min( 1440, max( 1, absint( isset( $input['cache_minutes'] ) ? $input['cache_minutes'] : 15 ) ) ),
 		'form_url'      => isset( $input['form_url'] ) ? esc_url_raw( trim( $input['form_url'] ) ) : '',
-		'access'        => ( isset( $input['access'] ) && 'sso' === $input['access'] ) ? 'sso' : 'code',
+		'access'        => $access,
 		'notify_email'  => sanitize_email( isset( $input['notify_email'] ) ? $input['notify_email'] : '' ),
 		'classes'       => implode( "\n", g5d_parse_classes( sanitize_textarea_field( isset( $input['classes'] ) ? $input['classes'] : '' ) ) ),
 		'delete_data'   => empty( $input['delete_data'] ) ? 0 : 1,
@@ -323,8 +331,8 @@ add_action( 'admin_post_g5d_link', 'g5d_admin_link' );
 
 function g5d_admin_init() {
 	register_setting( 'g5d', G5D_OPT, array( 'sanitize_callback' => 'g5d_sanitize' ) );
-	register_setting( 'g5d_show_group', 'g5d_show_past', array( 'sanitize_callback' => function ( $v ) { return empty( $v ) ? 0 : 1; }, 'default' => 0 ) );
-	register_setting( 'g5d_show_group', 'g5d_show', array( 'sanitize_callback' => 'g5d_sanitize_show', 'default' => array() ) );
+	register_setting( 'g5d_show_group', 'g5d_show_past', array( 'sanitize_callback' => function ( $v ) { return empty( $v ) ? 0 : 1; }, 'default' => 1 ) );
+	register_setting( 'g5d_show_group', 'g5d_show', array( 'sanitize_callback' => 'g5d_sanitize_show' ) ); // χωρίς προεπιλογή εδώ: βλ. g5d_show_keys()
 }
 add_action( 'admin_init', 'g5d_admin_init' );
 
@@ -340,6 +348,18 @@ add_action( 'admin_menu', 'g5d_admin_menu' );
 /** Μετά την ενεργοποίηση, ανοίγει απευθείας η σελίδα ρυθμίσεων αν λείπει το email. */
 function g5d_on_activate() {
 	set_transient( 'g5d_redirect_settings', 1, 60 );
+	// Νέα εγκατάσταση (1.5.2): ισχυρός κοινός κωδικός καθηγητών από την αρχή, όπως στο Exams Planner.
+	// Αποθηκεύεται μία φορά εδώ (όχι στις προεπιλογές), ώστε να μην αλλάζει σε κάθε φόρτωση.
+	$saved = get_option( G5D_OPT, null );
+	if ( ! is_array( $saved ) ) {
+		// Καμία ρύθμιση: «classes» κενό, ώστε να μη θεωρηθεί παλιά εγκατάσταση (βλ. g5d_settings()).
+		g5d_save_settings_raw( array( 'code' => g5d_generate_code(), 'code_ver' => 1, 'classes' => '' ) );
+	} elseif ( '' === (string) ( isset( $saved['code'] ) ? $saved['code'] : '' ) ) {
+		// Υπάρχουσες ρυθμίσεις χωρίς κωδικό (π.χ. επανενεργοποίηση): συμπληρώνεται μόνο ο κωδικός.
+		$saved['code']     = g5d_generate_code();
+		$saved['code_ver'] = ( isset( $saved['code_ver'] ) ? (int) $saved['code_ver'] : 0 ) + 1;
+		g5d_save_settings_raw( $saved );
+	}
 }
 register_activation_hook( G5D_FILE, 'g5d_on_activate' );
 
@@ -432,7 +452,7 @@ function g5d_admin_tab_display() {
 			<div class="g5d-row">
 				<div class="g5d-lbl">Παλαιότερες δράσεις</div>
 				<div>
-					<label><input type="checkbox" name="g5d_show_past" value="1" <?php checked( (bool) get_option( 'g5d_show_past', 0 ) ); ?>> Να εμφανίζονται από την αρχή</label>
+					<label><input type="checkbox" name="g5d_show_past" value="1" <?php checked( g5d_show_past_default() ); ?>> Να εμφανίζονται από την αρχή</label>
 					<p class="description">Αν δεν είναι τικαρισμένο, ο πίνακας δείχνει μόνο τις επερχόμενες δράσεις. Ο επισκέπτης μπορεί πάντα να αλλάξει την προβολή με το κουμπί πάνω από τον πίνακα.</p>
 					<p class="description">Προχωρημένοι: αν σε μία συγκεκριμένη σελίδα θέλετε να ισχύει κάτι διαφορετικό, γράψτε στο shortcode <code>[draseis_planner past="show"]</code> (να φαίνονται) ή <code>[draseis_planner past="hide"]</code> (να κρύβονται).</p>
 				</div>
@@ -451,6 +471,7 @@ function g5d_admin_tab_display() {
 						<?php if ( 'action_type' === $k ) { continue; } // Ο τύπος φαίνεται πάντα κάτω από τον τίτλο. ?>
 						<label class="g5d-opt"><input type="checkbox" name="g5d_show[]" value="<?php echo esc_attr( $k ); ?>" <?php checked( in_array( $k, $selected, true ) ); ?>> <?php echo esc_html( $label ); ?></label>
 					<?php endforeach; ?>
+					<p class="description">Η σελίδα του προγράμματος είναι δημόσια. Ξετσεκάρετε ό,τι δεν θέλετε να φαίνεται, π.χ. ονόματα εκπαιδευτικών.</p>
 				</div>
 			</div>
 		</section>
@@ -543,6 +564,9 @@ function g5d_admin_tab_settings() {
 		.g5d-sublbl { display: block; font-weight: 600; margin: 14px 0 4px; }
 		.g5d-sublbl:first-child { margin-top: 0; }
 		.g5d-off { opacity: .5; }
+		.g5d-strength { margin: 6px 0 4px; font-weight: 600; }
+		.g5d-strength.ok { color: #00a32a; }
+		.g5d-strength.bad { color: #d63638; }
 		.g5d-danger { border-left: 4px solid #d63638; padding: 2px 16px; }
 		.g5d-settings details { margin-top: 14px; padding-top: 12px; border-top: 1px solid #dcdcde; }
 		.g5d-settings summary { cursor: pointer; color: #2271b1; }
@@ -550,12 +574,9 @@ function g5d_admin_tab_settings() {
 	</style>
 
 	<?php if ( ! $pages || ! $formpgs ) : ?>
+		<?php $both = ! $pages && ! $formpgs; ?>
 		<div class="notice notice-warning inline" style="margin:16px 0;max-width:1100px;padding:10px 14px">
-			<p style="margin:.3em 0 .6em"><strong>Λείπει <?php echo ( ! $pages && ! $formpgs ) ? 'η σελίδα του προγράμματος και η σελίδα της φόρμας' : ( ! $pages ? 'η σελίδα του προγράμματος' : 'η σελίδα της φόρμας' ); ?>.</strong></p>
-			<ol style="margin:0 0 .6em 1.6em;line-height:1.9">
-				<li>Πατήστε το κουμπί: ανοίγει έτοιμη η σελίδα.</li>
-				<li>Στη σελίδα που ανοίγει, πατήστε <strong>Δημοσίευση</strong>.</li>
-			</ol>
+			<p style="margin:.3em 0 .6em"><strong><?php echo $both ? 'Λείπουν δύο σελίδες: η σελίδα του προγράμματος και η σελίδα της φόρμας.' : ( ! $pages ? 'Λείπει η σελίδα του προγράμματος.' : 'Λείπει η σελίδα της φόρμας.' ); ?></strong></p>
 			<p style="margin:.4em 0 .5em;display:flex;flex-wrap:wrap;gap:8px">
 				<?php if ( ! $pages ) : ?>
 					<button type="submit" form="g5d-create-program" class="button button-primary">Δημιουργία σελίδας προγράμματος</button>
@@ -564,7 +585,22 @@ function g5d_admin_tab_settings() {
 					<button type="submit" form="g5d-create-form" class="button button-primary">Δημιουργία σελίδας φόρμας</button>
 				<?php endif; ?>
 			</p>
-			<p style="margin:.2em 0 .4em;color:#646970">Εναλλακτικά: Σελίδες → Προσθήκη νέας, γράψτε μέσα στη σελίδα <code><?php echo ! $pages ? '[draseis_planner]' : '[draseis_form]'; ?></code><?php echo ( ! $pages && ! $formpgs ) ? ' (και σε δεύτερη σελίδα <code>[draseis_form]</code>)' : ''; ?> και πατήστε Δημοσίευση.</p>
+			<ol style="margin:0 0 .6em 1.6em;line-height:1.9">
+				<?php if ( ! $pages ) : ?>
+					<li>Πατήστε <strong>Δημιουργία σελίδας προγράμματος</strong>. Ανοίγει η νέα σελίδα «Πρόγραμμα Δράσεων», έτοιμη για δημοσίευση.</li>
+				<?php else : ?>
+					<li>Πατήστε <strong>Δημιουργία σελίδας φόρμας</strong>. Ανοίγει η νέα σελίδα «Πρόταση Δράσης», έτοιμη για δημοσίευση.</li>
+				<?php endif; ?>
+				<li>Πατήστε <strong>Δημοσίευση</strong> (πάνω δεξιά). Αν εμφανιστεί δεύτερο κουμπί <strong>Δημοσίευση</strong>, πατήστε το κι αυτό.</li>
+				<?php if ( $both ) : ?>
+					<li>Επιστρέψτε στο μενού <strong>Draseis Planner → Ρυθμίσεις</strong> και πατήστε <strong>Δημιουργία σελίδας φόρμας</strong>. Ανοίγει η σελίδα «Πρόταση Δράσης». Πατήστε ξανά <strong>Δημοσίευση</strong>.</li>
+				<?php endif; ?>
+			</ol>
+			<?php if ( $both ) : ?>
+				<p style="margin:.2em 0 .4em;color:#646970">Εναλλακτικά, χωρίς τα κουμπιά: Σελίδες → Προσθήκη νέας, γράψτε <code>[draseis_planner]</code> και πατήστε Δημοσίευση. Κάντε το ίδιο σε δεύτερη σελίδα με <code>[draseis_form]</code>.</p>
+			<?php else : ?>
+				<p style="margin:.2em 0 .4em;color:#646970">Εναλλακτικά, χωρίς το κουμπί: Σελίδες → Προσθήκη νέας, γράψτε <code><?php echo ! $pages ? '[draseis_planner]' : '[draseis_form]'; ?></code> και πατήστε Δημοσίευση.</p>
+			<?php endif; ?>
 		</div>
 	<?php endif; ?>
 	<div class="g5d-info">
@@ -605,8 +641,9 @@ function g5d_admin_tab_settings() {
 			<div class="g5d-row g5d-code-row">
 				<div class="g5d-lbl"><label for="dgn-code">Κωδικός καθηγητών</label></div>
 				<div>
-					<input id="dgn-code" class="regular-text" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[code]" value="<?php echo esc_attr( $s['code'] ); ?>" autocomplete="off">
-					<p class="description">Αν τον αλλάξετε, όσοι είχαν μπει με τον παλιό θα πρέπει να γράψουν τον νέο. Οι δηλώσεις τους μένουν.</p>
+					<input id="dgn-code" class="regular-text" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[code]" value="<?php echo esc_attr( $s['code'] ); ?>" autocomplete="off" autocapitalize="none" spellcheck="false">
+					<p id="g5d-code-strength" class="g5d-strength" aria-live="polite"></p>
+					<p class="description">Τουλάχιστον 8 λατινικοί χαρακτήρες, με κεφαλαίο, μικρό, αριθμό και ένα σύμβολο από τα <code>#</code> <code>$</code> <code>!</code> <code>%</code>.</p>
 				</div>
 			</div>
 			<div class="g5d-row g5d-sso-row">
@@ -622,14 +659,18 @@ function g5d_admin_tab_settings() {
 					</fieldset>
 					<label class="g5d-sublbl" for="g5d_sso_service">Διεύθυνση υπηρεσίας <span style="font-weight:400">(ακριβώς όπως δηλώθηκε στο ΠΣΔ)</span></label>
 					<input type="url" id="g5d_sso_service" class="large-text code" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[sso_service]" value="<?php echo esc_attr( $s['sso_service'] ); ?>" placeholder="https://example.sch.gr/draseis-planner/">
-					<label class="g5d-sublbl" for="g5d_sso_units">Κωδικός σχολικής μονάδας <span style="font-weight:400">(όπως στο myschool· περισσότεροι με κόμμα)</span></label>
+					<label class="g5d-sublbl" for="g5d_sso_units">Κωδικός σχολικής μονάδας <span style="font-weight:400">(όπως στο myschool, π.χ. 5001060). Μπορείτε να καταχωρήσετε περισσότερους, χωρισμένους με κόμμα.</span></label>
 					<input type="text" id="g5d_sso_units" class="regular-text" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[sso_units]" value="<?php echo esc_attr( $s['sso_units'] ); ?>">
 					<label class="g5d-sublbl" for="g5d_sso_roles">Ρόλοι που επιτρέπονται <span style="font-weight:400">(τιμές του umdobject)</span></label>
 					<input type="text" id="g5d_sso_roles" class="regular-text" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[sso_roles]" value="<?php echo esc_attr( $s['sso_roles'] ); ?>">
 					<details>
 						<summary>Οδηγίες για την αίτηση στο ΠΣΔ</summary>
-						<p class="description">Χρειάζεται και η «Σελίδα φόρμας» παρακάτω. Στο ΠΣΔ ζητήστε τα attributes: <code>uid, sn, umdobject, edupersonorgunitdn:gsnunitcode:extended</code>.<br>
-						Διεύθυνση που στέλνεται στο ΠΣΔ: <code><?php echo esc_html( g5d_sso_service_url( $s ) ); ?></code></p>
+						<p class="description">Στο ΠΣΔ ζητήστε τα attributes: <code>uid, sn, umdobject, edupersonorgunitdn:gsnunitcode:extended</code>.<br>
+						<?php if ( '' === g5d_sso_service_base( $s ) ) : ?>
+							Διεύθυνση που στέλνεται στο ΠΣΔ: συμπληρώστε πρώτα τη «Διεύθυνση υπηρεσίας» παραπάνω.
+						<?php else : ?>
+							Διεύθυνση που στέλνεται στο ΠΣΔ: <code><?php echo esc_html( g5d_sso_service_url( $s ) ); ?></code>
+						<?php endif; ?></p>
 					</details>
 				</div>
 			</div>
@@ -660,7 +701,7 @@ function g5d_admin_tab_settings() {
 					<?php else : ?>
 						<textarea id="g5d-classes" class="code" rows="6" style="width:200px" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[classes]"><?php echo esc_textarea( $s['classes'] ); ?></textarea>
 						<?php if ( ! $own_cl ) : ?>
-							<p class="description" style="color:#d63638">Συμπληρώστε τα τμήματα. Όσο λείπουν, η φόρμα δείχνει μόνο το «Όλο το σχολείο».</p>
+							<p class="description" style="color:#d63638">Συμπληρώστε τα τμήματα. Όσο λείπουν, η φόρμα δείχνει μόνο την επιλογή «Όλο το σχολείο».</p>
 						<?php endif; ?>
 						<p class="description">Ένα τμήμα ανά γραμμή, π.χ. Α1, Α2, Β1. Η τάξη βγαίνει από το πρώτο γράμμα. Οι αιτήσεις που έχουν ήδη υποβληθεί κρατούν τα τμήματά τους.</p>
 					<?php endif; ?>
@@ -681,7 +722,7 @@ function g5d_admin_tab_settings() {
 				<div class="g5d-lbl"><label for="g5d_form_url">Σελίδα φόρμας</label></div>
 				<div>
 					<input type="url" id="g5d_form_url" class="large-text code" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[form_url]" value="<?php echo esc_attr( $s['form_url'] ); ?>">
-					<p class="description">Η διεύθυνση της σελίδας με τη φόρμα υποβολής. Συμπληρώνεται αυτόματα όταν δημοσιεύετε τη σελίδα. Από αυτή εμφανίζεται το κουμπί «Είσοδος καθηγητών» κάτω από το πρόγραμμα. Αφήστε κενό αν δεν θέλετε να φαίνεται το κουμπί.</p>
+					<p class="description">Η διεύθυνση της σελίδας με τη φόρμα υποβολής. Συμπληρώνεται αυτόματα όταν δημοσιεύετε τη σελίδα. Από αυτή εμφανίζεται το κουμπί «Είσοδος καθηγητών» κάτω από το πρόγραμμα. Αφήστε κενό αν δεν θέλετε να φαίνεται το κουμπί (όχι αν η είσοδος γίνεται με ΠΣΔ).</p>
 				</div>
 			</div>
 			<div class="g5d-row">
@@ -719,13 +760,21 @@ function g5d_admin_tab_settings() {
 		</section>
 
 		<section class="g5d-card">
-			<div class="g5d-card-head"><span class="g5d-num">4</span><h2 class="g5d-card-title">Google Calendar</h2><span class="g5d-card-sub">προαιρετικά, βασικά στοιχεία των εγκεκριμένων δράσεων γράφονται αυτόματα και στο google ημερολόγιο σας</span></div>
+			<div class="g5d-card-head"><span class="g5d-num">4</span><h2 class="g5d-card-title">Google Calendar (προαιρετικό)</h2><span class="g5d-card-sub">βασικά στοιχεία των εγκεκριμένων δράσεων γράφονται αυτόματα και στο Google ημερολόγιό σας</span></div>
 			<div class="g5d-row">
 				<div class="g5d-lbl"><label for="g5d_sa">Λογαριασμός υπηρεσίας</label></div>
 				<div>
 					<p style="margin:0 0 8px"><strong>Κατάσταση:</strong> <?php echo $sa ? 'συνδεδεμένος (' . esc_html( $sa['client_email'] ) . ')' : 'δεν έχει οριστεί'; ?></p>
 					<textarea id="g5d_sa" class="large-text code" rows="4" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[service_account]" autocomplete="off" spellcheck="false" placeholder="Επικολλήστε το περιεχόμενο του αρχείου JSON"></textarea>
-					<p class="description">Το κλειδί δεν εμφανίζεται ξανά μετά την αποθήκευση. Αφήστε κενό για να διατηρηθεί το υπάρχον.</p>
+					<?php if ( $sa ) : ?>
+						<p class="description">Για λόγους ασφαλείας, το αρχείο JSON δεν εμφανίζεται. Για να το αλλάξετε, επικολλήστε το νέο.</p>
+						<p class="description">Το ημερολόγιο πρέπει να είναι κοινόχρηστο με το <strong><?php echo esc_html( $sa['client_email'] ); ?></strong>, με δικαίωμα «Πραγματοποίηση αλλαγών…».</p>
+					<?php else : ?>
+						<ol class="description" style="margin:6px 0 0 1.6em">
+							<li>Στο Google Cloud (console.cloud.google.com) ενεργοποιήστε το Google Calendar API, δημιουργήστε λογαριασμό υπηρεσίας και κατεβάστε το αρχείο JSON. Επικολλήστε εδώ το περιεχόμενό του και πατήστε <strong>Αποθήκευση</strong>.</li>
+							<li>Μετά την αποθήκευση, μοιραστείτε το ημερολόγιό σας με τη διεύθυνση του λογαριασμού υπηρεσίας που θα εμφανιστεί στην «Κατάσταση», με δικαίωμα «Πραγματοποίηση αλλαγών…».</li>
+						</ol>
+					<?php endif; ?>
 				</div>
 			</div>
 			<div class="g5d-row">
@@ -788,6 +837,7 @@ function g5d_admin_tab_settings() {
 					row.querySelectorAll( 'input, textarea, select' ).forEach( function ( el ) { el.disabled = ! pair[1]; } );
 				} );
 			} );
+			strength();
 		}
 		document.querySelectorAll( 'input[name="g5d_settings[access]"]' ).forEach( function ( r ) { r.addEventListener( 'change', sync ); } );
 		// Τα ανενεργά πεδία δεν στέλνονται· τα ενεργοποιούμε πριν την αποθήκευση, ώστε να μη χαθούν οι τιμές τους.
@@ -797,6 +847,22 @@ function g5d_admin_tab_settings() {
 			} );
 		}
 		sync();
+		// Ζωντανή ένδειξη ισχύος του κωδικού (ίδιοι κανόνες με το g5d_code_problems() της PHP και το Exams Planner).
+		var codeIn = document.getElementById( 'dgn-code' ), codeOut = document.getElementById( 'g5d-code-strength' );
+		function strength() {
+			if ( ! codeIn || ! codeOut ) return;
+			codeOut.hidden = codeIn.disabled; // είσοδος με ΠΣΔ: χωρίς ένδειξη
+			var v = codeIn.value.trim(), p = [];
+			if ( v && ! /^[\x21-\x7E]+$/.test( v ) ) p.push( 'μόνο λατινικοί χαρακτήρες, αριθμοί και σύμβολα, χωρίς κενά' );
+			if ( v.length < 8 ) p.push( 'τουλάχιστον 8 χαρακτήρες' );
+			if ( ! /[A-Z]/.test( v ) ) p.push( 'ένα κεφαλαίο γράμμα' );
+			if ( ! /[a-z]/.test( v ) ) p.push( 'ένα μικρό γράμμα' );
+			if ( ! /[0-9]/.test( v ) ) p.push( 'έναν αριθμό' );
+			if ( ! /[#$!%]/.test( v ) ) p.push( 'ένα σύμβολο (# $ ! %)' );
+			codeOut.textContent = p.length ? 'Αδύναμος κωδικός: χρειάζεται ' + p.join( ', ' ) + '.' : '✓ Ισχυρός κωδικός';
+			codeOut.className = 'g5d-strength ' + ( p.length ? 'bad' : 'ok' );
+		}
+		if ( codeIn ) { codeIn.addEventListener( 'input', strength ); strength(); }
 	} )();
 	</script>
 	<?php

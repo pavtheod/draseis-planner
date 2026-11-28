@@ -19,7 +19,7 @@ function g5d_credit() {
 function g5d_shortcode( $atts ) {
 	$atts = shortcode_atts( array( 'past' => '' ), $atts, 'draseis_planner' );
 	// Το past="show" ή past="hide" στο shortcode υπερισχύει της ρύθμισης «Παλαιότερες δράσεις» (καρτέλα Εμφάνιση).
-	$show_past = 'show' === $atts['past'] || ( 'hide' !== $atts['past'] && (bool) get_option( 'g5d_show_past', 0 ) );
+	$show_past = 'show' === $atts['past'] || ( 'hide' !== $atts['past'] && g5d_show_past_default() );
 	// Τα plugins cache (WP Fastest Cache κ.ά.) δεν αποθηκεύουν αυτή τη σελίδα,
 	// ώστε οι νέες δράσεις να φαίνονται χωρίς καθυστέρηση από την cache της σελίδας.
 	if ( ! defined( 'DONOTCACHEPAGE' ) ) {

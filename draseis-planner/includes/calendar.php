@@ -174,11 +174,72 @@ function g5d_extra_fields() {
 	);
 }
 
-/** Τα πεδία που έχουν επιλεγεί για εμφάνιση, με τη σειρά της φόρμας. */
+/**
+ * Τα πεδία που έχουν επιλεγεί για εμφάνιση, με τη σειρά της φόρμας.
+ * Αν η καρτέλα «Εμφάνιση» δεν έχει αποθηκευτεί ποτέ, φαίνονται όλα (1.5.2).
+ * Αποθήκευση με όλα ξετσεκαρισμένα = κενός πίνακας = κανένα.
+ */
 function g5d_show_keys() {
-	$opt = get_option( 'g5d_show', array() );
+	$opt = get_option( 'g5d_show', null );
+	if ( null === $opt ) {
+		return array_keys( g5d_extra_fields() );
+	}
 	$opt = is_array( $opt ) ? $opt : array();
 	return array_values( array_intersect( array_keys( g5d_extra_fields() ), $opt ) );
+}
+
+/** Αν φαίνονται από την αρχή οι παλαιότερες δράσεις. Προεπιλογή (καμία αποθήκευση): ναι (1.5.2). */
+function g5d_show_past_default() {
+	return (bool) get_option( 'g5d_show_past', 1 );
+}
+
+/**
+ * Κανόνες του κοινού κωδικού καθηγητών (ίδιοι με το dgn_code_problems() του Exams Planner):
+ * τουλάχιστον 8 λατινικοί χαρακτήρες (χωρίς κενά), με κεφαλαίο, μικρό, αριθμό και ένα σύμβολο από τα # $ ! %.
+ * Επιστρέφει τι λείπει (κενός πίνακας = ισχυρός κωδικός). Ίδιοι κανόνες και στο JS των Ρυθμίσεων.
+ */
+function g5d_code_problems( $code ) {
+	$code = (string) $code;
+	$p    = array();
+	if ( '' !== $code && ! preg_match( '/^[\x21-\x7E]+$/', $code ) ) {
+		$p[] = 'μόνο λατινικοί χαρακτήρες, αριθμοί και σύμβολα, χωρίς κενά';
+	}
+	if ( strlen( $code ) < 8 ) {
+		$p[] = 'τουλάχιστον 8 χαρακτήρες';
+	}
+	if ( ! preg_match( '/[A-Z]/', $code ) ) {
+		$p[] = 'ένα κεφαλαίο γράμμα';
+	}
+	if ( ! preg_match( '/[a-z]/', $code ) ) {
+		$p[] = 'ένα μικρό γράμμα';
+	}
+	if ( ! preg_match( '/[0-9]/', $code ) ) {
+		$p[] = 'έναν αριθμό';
+	}
+	if ( ! preg_match( '/[#$!%]/', $code ) ) {
+		$p[] = 'ένα σύμβολο (# $ ! %)';
+	}
+	return $p;
+}
+
+/** Τυχαίος ισχυρός κωδικός 8 χαρακτήρων (χωρίς χαρακτήρες που μπερδεύονται: 0/O, 1/l/I). Όπως στο Exams Planner. */
+function g5d_generate_code() {
+	$sets = array( 'ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '#$!%' );
+	$all  = implode( '', $sets );
+	$c    = array();
+	foreach ( $sets as $set ) {
+		$c[] = $set[ random_int( 0, strlen( $set ) - 1 ) ];
+	}
+	while ( count( $c ) < 8 ) {
+		$c[] = $all[ random_int( 0, strlen( $all ) - 1 ) ];
+	}
+	for ( $i = count( $c ) - 1; $i > 0; $i-- ) { // ανακάτεμα
+		$j       = random_int( 0, $i );
+		$t       = $c[ $i ];
+		$c[ $i ] = $c[ $j ];
+		$c[ $j ] = $t;
+	}
+	return implode( '', $c );
 }
 
 function g5d_sanitize_show( $input ) {
