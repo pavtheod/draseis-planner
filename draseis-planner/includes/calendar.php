@@ -36,11 +36,18 @@ function g5d_defaults() {
 }
 
 function g5d_settings() {
-	$saved = get_option( G5D_OPT, array() );
-	$saved = is_array( $saved ) ? $saved : array();
+	$raw   = get_option( G5D_OPT, null );
+	$fresh = ! is_array( $raw ); // καμία αποθηκευμένη ρύθμιση σε αυτό το site
+	$saved = $fresh ? array() : $raw;
 	$s     = wp_parse_args( $saved, g5d_defaults() );
 	// Αργίες: μετάβαση από το παλιό πεδίο (μία φορά) και αυτόματη ενημέρωση με τη νέα σχολική χρονιά.
 	$ch = g5d_holidays_maintain( $saved, $s );
+	if ( $fresh ) {
+		// Πρώτη χρήση σε αυτό το site (1.5.3): ισχυρός κωδικός καθηγητών, που αποθηκεύεται αμέσως και μένει σταθερός.
+		// Καλύπτει και το multisite με «Ενεργοποίηση στο δίκτυο», όπου η ενεργοποίηση τρέχει μόνο στο κεντρικό site.
+		$ch['code']     = g5d_generate_code();
+		$ch['code_ver'] = 1;
+	}
 	if ( ! isset( $saved['classes'] ) ) {
 		// Υπάρχουσα εγκατάσταση πριν το πεδίο «Τμήματα»: κρατάμε τα τμήματα που ήταν γραμμένα στον κώδικα.
 		// Νέα εγκατάσταση (καμία αποθηκευμένη ρύθμιση): κενό, το συμπληρώνει ο διαχειριστής.
