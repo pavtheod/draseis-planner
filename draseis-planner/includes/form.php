@@ -489,8 +489,8 @@ function g5d_form_shortcode( $atts ) {
 	echo '<input type="hidden" name="action" value="g5d_logout">';
 	wp_nonce_field( 'g5d_logout' );
 	echo '</form>';
-	echo g5d_credit();
 	echo '</div>';
+	echo g5d_credit(); // μετά την εφαρμογή, όπως στο πρόγραμμα και στη σελίδα εισόδου (1.5.4)
 	return ob_get_clean();
 }
 add_shortcode( 'draseis_form', 'g5d_form_shortcode' );

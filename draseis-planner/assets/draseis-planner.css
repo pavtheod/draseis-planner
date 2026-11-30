@@ -203,6 +203,9 @@
 .g5d .g5d-notes .g5d-deadline, .g5d .g5d-overlap { margin: 0; }
 .g5d .g5d-overlap a { color: var(--g5d-accent-dark, #1d6a84); }
 .g5d-credit { font-size: 9px !important; line-height: 1.4 !important; margin: 0 !important; padding: 0 !important; text-align: right !important; color: #5d6f74 !important; }
+/* Αν το shortcode γραφτεί σε παράγραφο με μορφοποίηση «Κώδικας εντός κειμένου», ο browser βάζει το κείμενο
+   του υποσέλιδου μέσα σε <code>: χωρίς αυτό θα έβγαινε με γραμματοσειρά κώδικα (όπως στο Exams 1.13.6). */
+.g5d-credit code { font: inherit !important; color: inherit !important; background: none !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; }
 .g5d-credit a { color: #1d6a84 !important; text-decoration: underline !important; text-underline-offset: 2px; }
 .g5d-credit a:hover { color: #14485a !important; }
 .g5d-credit-host { position: relative !important; }

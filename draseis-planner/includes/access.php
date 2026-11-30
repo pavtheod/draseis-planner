@@ -8,12 +8,80 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Υποσέλιδο «Δημιουργία: 5ο Γυμνάσιο Χανίων · v…». Το script το μεταφέρει μέσα στο <article>
- * της σελίδας, κάτω δεξιά, ώστε να μην προσθέτει κενό.
+ * Υποσέλιδο «Δημιουργία: 5ο Γυμνάσιο Χανίων · v…», στο πρόγραμμα, στη φόρμα και στη σελίδα εισόδου.
+ * Συμπεριφορά ίδια με το Exams Planner 1.13.10 (βλ. g5d_credit_script()).
  */
 function g5d_credit() {
 	return '<p class="g5d-credit">Δημιουργία: 5ο Γυμνάσιο Χανίων · Ελεύθερο λογισμικό · <a href="https://github.com/pavtheod/draseis-planner" target="_blank" rel="noopener noreferrer">Κατεβάστε το Draseis Planner (GitHub)</a> · v' . esc_html( G5D_VERSION ) . '</p>'
-		. '<script>(function(){var c=document.querySelector(".g5d-credit");var a=c&&c.closest?c.closest("article"):null;if(!a)return;a.appendChild(c);if(getComputedStyle(a).position==="static")a.classList.add("g5d-credit-host");c.classList.add("g5d-credit-corner");})();</script>';
+		. '<script>' . g5d_credit_script() . '</script>';
+}
+
+/**
+ * Το script του υποσέλιδου (inline, γιατί η φόρμα και η σελίδα εισόδου δεν φορτώνουν το draseis-planner.js).
+ * Όπως στο Exams Planner 1.13.10:
+ * - ίδια γραμματοσειρά με την εφαρμογή (το θέμα μπορεί να ορίζει άλλη στις παραγράφους, π.χ. monospace)·
+ * - με <article>: μεταφέρεται στην κάτω δεξιά γωνία του· στον υπολογιστή απέχει τουλάχιστον 60px από το τέλος
+ *   της εφαρμογής (μεγαλώνει προσωρινά το padding-bottom του <article>)· στο κινητό μένει στη ροή, 6px από κάτω
+ *   και 12px από δεξιά (αρνητικά margins μέσα στο περιθώριο του <article>)·
+ * - ξαναμέτρηση σε resize και load. Χωρίς <article> ισχύει μόνο το CSS (margin-top 60px / 28px).
+ * Βρίσκει το δικό του υποσέλιδο (το τελευταίο πριν από το script), ώστε να δουλεύει και με δύο shortcodes στη σελίδα.
+ */
+function g5d_credit_script() {
+	// Σε μία γραμμή, ώστε φίλτρα όπως το wpautop να μην προσθέσουν <p>/<br> μέσα στο script.
+	$js = <<<'JS'
+(function () {
+  var s = document.currentScript; if (!s) return;
+  function lastBefore(sel, node) { /* το τελευταίο στοιχείο sel που βρίσκεται πριν από το node στο έγγραφο */
+    var all = document.querySelectorAll(sel), r = null;
+    for (var i = 0; i < all.length; i++) { if (Math.floor(all[i].compareDocumentPosition(node) / 4) % 2 === 1) r = all[i]; } /* 4 = DOCUMENT_POSITION_FOLLOWING (χωρίς τον τελεστή «και», που τα θέματα block τον μετατρέπουν σε οντότητα) */
+    return r;
+  }
+  var credit = lastBefore('.g5d-credit', s);
+  if (!credit || credit.getAttribute('data-g5d-fit')) return;
+  credit.setAttribute('data-g5d-fit', '1');
+  var app = lastBefore('.g5d', credit); /* η εφαρμογή (πρόγραμμα, φόρμα ή είσοδος) */
+  /* Το τέλος της εφαρμογής: το αμέσως προηγούμενο ορατό στοιχείο (στο πρόγραμμα το κουμπί «Είσοδος καθηγητών»). */
+  var end = credit.previousElementSibling;
+  while (end) {
+    var skip = end.tagName === 'SCRIPT' || end.tagName === 'STYLE' || end.hidden || !end.getClientRects().length;
+    if (!skip) break;
+    end = end.previousElementSibling;
+  }
+  if (!end) end = app;
+  if (app) credit.style.setProperty('font-family', window.getComputedStyle(app).fontFamily, 'important');
+  var host = credit.closest ? credit.closest('article') : null;
+  if (!host || !end) return;
+  if (host.querySelector('.g5d-credit-corner')) { credit.parentNode.removeChild(credit); return; } /* δύο shortcodes στη σελίδα: ένα υποσέλιδο στη γωνία */
+  host.appendChild(credit);
+  if (window.getComputedStyle(host).position === 'static') host.classList.add('g5d-credit-host');
+  credit.classList.add('g5d-credit-corner');
+  var hostPB = host.style.getPropertyValue('padding-bottom'), hostPBpri = host.style.getPropertyPriority('padding-bottom'), grown = false;
+  var MIN_GAP = 60; /* ελάχιστη απόσταση (px) από το τέλος της εφαρμογής, στον υπολογιστή */
+  function fitCredit() {
+    credit.style.removeProperty('margin-bottom');
+    credit.style.removeProperty('margin-right');
+    if (grown) {
+      if (hostPB) host.style.setProperty('padding-bottom', hostPB, hostPBpri); else host.style.removeProperty('padding-bottom');
+      grown = false;
+    }
+    var cs = window.getComputedStyle(host), pb = parseFloat(cs.paddingBottom) || 0, pr = parseFloat(cs.paddingRight) || 0;
+    if (window.getComputedStyle(credit).position !== 'static') {
+      var gap = credit.getBoundingClientRect().top - end.getBoundingClientRect().bottom;
+      if (gap < MIN_GAP) {
+        host.style.setProperty('padding-bottom', Math.ceil(pb + MIN_GAP - gap) + 'px', 'important');
+        grown = true;
+      }
+      return;
+    }
+    if (pb > 6) credit.style.setProperty('margin-bottom', (6 - pb) + 'px', 'important');
+    if (pr > 12) credit.style.setProperty('margin-right', (12 - pr) + 'px', 'important');
+  }
+  fitCredit();
+  window.addEventListener('resize', fitCredit);
+  window.addEventListener('load', fitCredit);
+})();
+JS;
+	return trim( preg_replace( '/\s*\n\s*/', ' ', $js ) );
 }
 
 function g5d_shortcode( $atts ) {
@@ -210,6 +278,7 @@ function g5d_gate_shortcode( $atts ) {
 				echo '</form>';
 				echo '<script>(function(){var m=/^#g5d-sso=([0-9]+\.[0-9a-f]{64})$/.exec(window.location.hash);if(!m){return;}document.getElementById("g5d-sso-token").value=m[1];document.getElementById("g5d-sso-session").submit();})();</script>';
 			echo '</div>';
+			echo g5d_credit();
 			return ob_get_clean();
 		}
 		echo '<form method="post" action="' . $action . '" class="g5d-gate-form">';
@@ -221,6 +290,7 @@ function g5d_gate_shortcode( $atts ) {
 		echo '</form>';
 	}
 	echo '</div>';
+	echo g5d_credit();
 	return ob_get_clean();
 }
 

@@ -686,6 +686,7 @@ function g5d_admin_tab_settings() {
 						<p class="description" style="color:#d63638">Συμπληρώστε το email. Όσο λείπει, η φόρμα δεν δέχεται υποβολές.</p>
 					<?php endif; ?>
 					<p class="description">Εδώ φτάνουν τα email με τις νέες υποβολές και τα κουμπιά έγκρισης ή απόρριψης.</p>
+					<p class="description">Για να στέλνει email το site, συνήθως χρειάζεται ένα πρόσθετο SMTP (π.χ. Easy WP SMTP ή WP Mail SMTP), ρυθμισμένο με τον λογαριασμό email του σχολείου. Στείλτε από αυτό ένα δοκιμαστικό email για να βεβαιωθείτε ότι φτάνει.</p>
 				</div>
 			</div>
 			<div class="g5d-row">
