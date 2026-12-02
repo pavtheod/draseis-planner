@@ -524,14 +524,14 @@ function g5d_admin_tab_settings() {
 		}
 	}
 	if ( isset( $_GET['g5d_msg'] ) && 'holfilled' === $_GET['g5d_msg'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		echo '<div class="notice notice-success inline" style="max-width:780px"><p>Οι πανελλαδικές αργίες επαναφέρθηκαν για το σχολικό έτος ' . (int) $sy . '–' . ( (int) $sy + 1 ) . '.</p></div>';
+		echo '<div class="notice notice-success inline" style="max-width:780px"><p>Οι πανελλαδικές αργίες επαναφέρθηκαν για τη σχολική χρονιά ' . (int) $sy . '–' . ( (int) $sy + 1 ) . '.</p></div>';
 	}
 	if ( ! empty( $s['holidays_refreshed'] ) ) {
 		// Μήνυμα μία φορά, μετά την αυτόματη ενημέρωση της νέας χρονιάς.
 		$opt = (array) get_option( G5D_OPT, array() );
 		unset( $opt['holidays_refreshed'] );
 		g5d_save_settings_raw( $opt );
-		echo '<div class="notice notice-info inline" style="max-width:780px"><p>Οι πανελλαδικές αργίες ενημερώθηκαν αυτόματα για το σχολικό έτος ' . (int) $s['holidays_refreshed'] . '–' . ( (int) $s['holidays_refreshed'] + 1 ) . '. Ελέγξτε αν χρειάζεται κάποια διόρθωση.</p></div>';
+		echo '<div class="notice notice-info inline" style="max-width:780px"><p>Οι πανελλαδικές αργίες ενημερώθηκαν αυτόματα για τη σχολική χρονιά ' . (int) $s['holidays_refreshed'] . '–' . ( (int) $s['holidays_refreshed'] + 1 ) . '. Ελέγξτε αν χρειάζεται κάποια διόρθωση.</p></div>';
 	}
 	$approved = count(
 		get_posts(
@@ -745,7 +745,7 @@ function g5d_admin_tab_settings() {
 					<?php endif; ?>
 					<label style="display:block;margin:8px 0 4px"><input type="checkbox" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[holidays_auto]" value="1" <?php checked( ! empty( $s['holidays_auto'] ) ); ?>> Αυτόματη ενημέρωση των πανελλαδικών αργιών κάθε σχολική χρονιά</label>
 					<p class="description" style="margin:0 0 8px">Κάθε νέα σχολική χρονιά, το πεδίο συμπληρώνεται αυτόματα με τις αργίες. Μέσα στη χρονιά μπορείτε να το τροποποιήσετε, π.χ. αν μετατεθεί η Πρωτομαγιά. Αφαιρέστε την επιλογή αν θέλετε να το συμπληρώνετε μόνοι σας.</p>
-					<p style="margin:0"><button type="submit" form="g5d-fill-holidays" class="button" onclick="return confirm('Το πεδίο «Πανελλαδικές αργίες» θα αντικατασταθεί με τις αργίες του σχολικού έτους <?php echo (int) $sy . '–' . ( (int) $sy + 1 ); ?>. Συνέχεια;');">Επαναφορά πανελλαδικών αργιών</button> <span style="color:#646970">Επαναφέρει το πεδίο με τις αργίες του σχολικού έτους <?php echo (int) $sy . '–' . ( (int) $sy + 1 ); ?>, αν το έχετε τροποποιήσει ή διαγράψει κατά λάθος.</span></p>
+					<p style="margin:0"><button type="submit" form="g5d-fill-holidays" class="button" onclick="return confirm('Το πεδίο «Πανελλαδικές αργίες» θα αντικατασταθεί με τις αργίες της σχολικής χρονιάς <?php echo (int) $sy . '–' . ( (int) $sy + 1 ); ?>. Συνέχεια;');">Επαναφορά πανελλαδικών αργιών</button> <span style="color:#646970">Επαναφέρει το πεδίο με τις αργίες της σχολικής χρονιάς <?php echo (int) $sy . '–' . ( (int) $sy + 1 ); ?>, αν το έχετε τροποποιήσει ή διαγράψει κατά λάθος.</span></p>
 				</div>
 			</div>
 			<div class="g5d-row">
