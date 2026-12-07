@@ -144,6 +144,10 @@ function g5d_activity_block_message( $msg, $cls, $day ) {
 		if ( '' === $from || $day < $from || $day > $to ) {
 			continue;
 		}
+		// Η δράση εντός σχολείου δεν μπλοκάρει διαγώνισμα (το τμήμα μένει στο σχολείο).
+		if ( g5d_is_inschool( $d['action_type'] ) ) {
+			continue;
+		}
 		$grades = is_array( $d['grades'] ) ? $d['grades'] : array();
 		if ( in_array( 'all', $grades, true ) || g5d_cls_in_grades( $cls, $grades, $groups ) ) {
 			return 'Την ημέρα αυτή υπάρχει εγκεκριμένη δράση για το ' . $cls . ('' !== (string) $d['title'] ? ': ' . $d['title'] : '') . '. Επιλέξτε άλλη ημέρα.';

@@ -20,11 +20,13 @@ function g5d_validate_request( array $in ) {
 
 	$c['title']       = sanitize_text_field( $get( 'title' ) );
 	$type             = $get( 'action_type' );
-	if ( ! in_array( $type, g5d_action_types(), true ) ) {
+	// Επιτρέπεται κάποιος από τους τύπους της απόφασης (εκτός σχολείου) ή η «Δράση εντός σχολείου».
+	if ( ! in_array( $type, g5d_action_types(), true ) && ! g5d_is_inschool( $type ) ) {
 		$errors[] = 'action_type';
 		$type     = '';
 	}
 	$c['action_type'] = $type;
+	$inschool         = g5d_is_inschool( $type );
 	$c['place']       = sanitize_text_field( $get( 'place' ) );
 	$c['subject']     = sanitize_text_field( $get( 'subject' ) );
 	$c['teachers']    = sanitize_text_field( $get( 'teachers' ) );
@@ -65,7 +67,16 @@ function g5d_validate_request( array $in ) {
 			$c['time_to'] = $t_to;
 		}
 	}
-	foreach ( array( 'place', 'transport', 'subject', 'teachers', 'companions', 'description' ) as $k ) {
+	// Στη δράση εντός σχολείου δεν υπάρχουν συνοδοί ούτε μέσα μεταφοράς: δεν ζητούνται και δεν αποθηκεύονται.
+	if ( $inschool ) {
+		$c['companions']     = '';
+		$c['companions_alt'] = '';
+		$c['transport']      = '';
+	}
+	$required = $inschool
+		? array( 'place', 'subject', 'teachers', 'description' )
+		: array( 'place', 'transport', 'subject', 'teachers', 'companions', 'description' );
+	foreach ( $required as $k ) {
 		if ( '' === $c[ $k ] ) {
 			$errors[] = $k;
 		}
@@ -303,7 +314,8 @@ function g5d_decide_action() {
 	if ( 'pending' !== $d['status'] || ! g5d_token_ok( $d, $token, time() ) ) {
 		g5d_render_page( 'Ο σύνδεσμος δεν ισχύει', '<p>Ο σύνδεσμος έχει λήξει ή έχει ήδη χρησιμοποιηθεί.</p>' );
 	}
-	if ( 'approve' === $do ) {
+	if ( 'approve' === $do && ! g5d_is_inschool( $d['action_type'] ) ) {
+		// Η δράση εντός σχολείου δεν μπλοκάρεται από διαγώνισμα, ούτε στην έγκριση.
 		$conflicts = g5d_exam_conflicts( is_array( $d['grades'] ) ? $d['grades'] : array(), $d['date_from'], $d['date_to'] );
 		if ( $conflicts ) {
 			update_post_meta( $id, 'g5d_status', 'rejected' );
@@ -367,7 +379,8 @@ function g5d_submit_action() {
 		exit;
 	}
 	$conflicts = g5d_exam_conflicts( $c['grades'], $c['date_from'], $c['date_to'] );
-	if ( $conflicts ) {
+	$inschool  = g5d_is_inschool( $c['action_type'] );
+	if ( $conflicts && ! $inschool ) {
 		// Το κείμενο της σύγκρουσης μένει στον server· στη διεύθυνση πηγαίνει μόνο ένα τυχαίο κλειδί.
 		$ck = wp_generate_password( 12, false );
 		set_transient( 'g5d_conf_' . $ck, g5d_conflict_text( $conflicts ), 10 * MINUTE_IN_SECONDS );
@@ -381,7 +394,14 @@ function g5d_submit_action() {
 	}
 	list( $id, $token ) = $created;
 	g5d_send_request_mail( $id, $c, $token );
-	wp_safe_redirect( g5d_back_url( array( 'g5d' => 'sent' ) ) );
+	$args = array( 'g5d' => 'sent' );
+	if ( $conflicts ) {
+		// Δράση εντός σχολείου την ημέρα διαγωνίσματος: δεν μπλοκάρεται, αλλά ο καθηγητής ειδοποιείται.
+		$ck = wp_generate_password( 12, false );
+		set_transient( 'g5d_conf_' . $ck, g5d_conflict_text( $conflicts ), 10 * MINUTE_IN_SECONDS );
+		$args['g5d_conf'] = $ck;
+	}
+	wp_safe_redirect( g5d_back_url( $args ) );
 	exit;
 }
 add_action( 'admin_post_g5d_submit', 'g5d_submit_action' );
@@ -404,6 +424,12 @@ function g5d_form_shortcode( $atts ) {
 	echo '<div class="g5d g5d-form">';
 	if ( 'sent' === $flag ) {
 		echo '<p class="g5d-notice g5d-notice-ok">Η πρόταση στάλθηκε στη διεύθυνση του σχολείου.</p>';
+		// Δράση εντός σχολείου σε ημέρα με διαγώνισμα: η πρόταση στάλθηκε, με ειδοποίηση.
+		$ck   = isset( $_GET['g5d_conf'] ) ? preg_replace( '/[^A-Za-z0-9]/', '', (string) wp_unslash( $_GET['g5d_conf'] ) ) : ''; // phpcs:ignore
+		$conf = '' !== $ck ? (string) get_transient( 'g5d_conf_' . $ck ) : '';
+		if ( '' !== $conf ) {
+			echo '<p class="g5d-notice">Προσοχή: την ίδια ημέρα υπάρχει διαγώνισμα: ' . esc_html( $conf ) . '.</p>';
+		}
 	} elseif ( 'error' === $flag ) {
 		echo '<p class="g5d-notice">Η πρόταση δεν αποθηκεύτηκε. Δοκιμάστε ξανά.</p>';
 	} elseif ( 'conflict' === $flag ) {
@@ -441,11 +467,14 @@ function g5d_form_shortcode( $atts ) {
 	wp_nonce_field( 'g5d_submit' );
 	echo '<div class="g5d-sec">';
 	echo '<h3 class="g5d-sec-title">Η δράση</h3>';
+	// Δύο ομάδες: η «Δράση εντός σχολείου» (δεν ανήκει στην απόφαση) και οι τύποι της απόφασης για δράσεις εκτός σχολείου.
 	echo '<label>Τύπος δράσης <span class="g5d-req">*</span><select name="action_type" required><option value="">— Επιλέξτε —</option>';
+	echo '<optgroup label="Εντός σχολείου"><option value="' . esc_attr( g5d_inschool_type() ) . '">' . esc_html( g5d_inschool_type() ) . '</option></optgroup>';
+	echo '<optgroup label="Εκτός σχολείου">';
 	foreach ( g5d_action_types() as $type ) {
 		echo '<option value="' . esc_attr( $type ) . '">' . esc_html( $type ) . '</option>';
 	}
-	echo '</select></label>';
+	echo '</optgroup></select></label>';
 	echo '<label>Τίτλος δράσης <span class="g5d-req">*</span><input type="text" name="title" maxlength="' . (int) g5d_field_max()['title'] . '" required></label>';
 	echo '</div><div class="g5d-sec">';
 	echo '<h3 class="g5d-sec-title">Πότε και πού</h3>';
@@ -455,7 +484,7 @@ function g5d_form_shortcode( $atts ) {
 	echo '<label>Ώρα έως (προαιρετικό)<input type="time" name="time_to"></label></div>';
 	echo '<p class="g5d-hint" id="g5d-hours-hint" hidden>Οι ώρες συμπληρώνονται μόνο για δράσεις μίας ημέρας.</p>';
 	echo '<script>(function(){var f=document.querySelector(".g5d-proposal");if(!f)return;var d=f.elements.date_from,e=f.elements.date_to,a=f.elements.time_from,b=f.elements.time_to,h=document.getElementById("g5d-hours-hint");if(!d||!e||!a||!b)return;function s(){var m=!!(d.value&&e.value&&e.value>d.value);a.disabled=b.disabled=m;if(m){a.value=b.value="";}h.hidden=!m;}d.addEventListener("change",s);e.addEventListener("change",s);s();})();</script>';
-	echo '<label>Χώρος <span class="g5d-req">*</span><input type="text" name="place" maxlength="' . (int) g5d_field_max()['place'] . '" required></label>';
+	echo '<label>Χώρος <span class="g5d-req">*</span><input type="text" name="place" maxlength="' . (int) g5d_field_max()['place'] . '" placeholder="π.χ. αίθουσα τμήματος, αίθουσα πολλαπλών, αυλή, μουσείο" required></label>';
 	echo '</div><div class="g5d-sec">';
 	echo '<h3 class="g5d-sec-title">Τμήματα / Ομάδα</h3>';
 	echo '<fieldset class="g5d-grades"><legend>Τμήματα <span class="g5d-req">*</span> <small>(για ομάδα επιλέξτε όλα τα τμήματα των μαθητών)</small></legend>';
@@ -473,6 +502,9 @@ function g5d_form_shortcode( $atts ) {
 	echo '<label>Συνοδοί εκπ/κοί <span class="g5d-req">*</span><input type="text" name="companions" maxlength="' . (int) g5d_field_max()['companions'] . '" placeholder="Αν δεν υπάρχουν, γράψτε «Κανένας»" required></label>';
 	echo '<label>Αναπληρωτές συνοδοί εκπ/κοί<input type="text" name="companions_alt" maxlength="' . (int) g5d_field_max()['companions_alt'] . '"></label>';
 	echo '<label>Μέσα μεταφοράς <span class="g5d-req">*</span><input type="text" name="transport" maxlength="' . (int) g5d_field_max()['transport'] . '" placeholder="π.χ. λεωφορείο, με τα πόδια" required></label>';
+	// Στη δράση εντός σχολείου κρύβονται (και παύουν να είναι υποχρεωτικά) οι συνοδοί και τα μέσα μεταφοράς.
+	// Χωρίς το σύμβολο «και» (ampersand): τα θέματα μπλοκ το μετατρέπουν και χαλάει το script.
+	echo '<script>(function(){var f=document.querySelector(".g5d-proposal");if(!f)return;var t=f.elements.action_type,IN=' . wp_json_encode( g5d_inschool_type() ) . ',L=["companions","companions_alt","transport"].map(function(n){return f.elements[n];});if(!t)return;function s(){var i=t.value===IN;L.forEach(function(e){if(!e)return;var l=e.closest("label");if(l)l.hidden=i;if(i){e.value="";e.required=false;}else if(e.name!=="companions_alt"){e.required=true;}});}t.addEventListener("change",s);s();})();</script>';
 	echo '</div><div class="g5d-sec">';
 	echo '<h3 class="g5d-sec-title">Περιγραφή</h3>';
 	echo '<label>Σύντομη περιγραφή <span class="g5d-req">*</span><textarea name="description" rows="4" minlength="20" maxlength="400" required></textarea>';
