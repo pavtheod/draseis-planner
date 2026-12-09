@@ -156,3 +156,68 @@ function g5d_activity_block_message( $msg, $cls, $day ) {
 	return '';
 }
 add_filter( 'dgn_exam_blocked', 'g5d_activity_block_message', 10, 3 );
+
+/**
+ * Το Exams Planner (1.13.13 ή νεότερο) ρωτάει πριν αποθηκεύσει ένα διαγώνισμα αν υπάρχει κάτι να πει
+ * στον καθηγητή χωρίς να μπλοκάρει (φίλτρο dgn_exam_notice, ίδια ορίσματα με το dgn_exam_blocked).
+ * Επιστρέφουμε μία γραμμή για κάθε εγκεκριμένη δράση εντός σχολείου που αφορά το τμήμα (ή όλο το σχολείο)
+ * εκείνη την ημέρα. Το Exams δείχνει τις γραμμές ως απλό κείμενο και προσθέτει δική του ερώτηση και κουμπιά.
+ * Οι δράσεις εκτός σχολείου δεν εμφανίζονται εδώ: μπλοκάρουν μέσω του dgn_exam_blocked.
+ */
+function g5d_activity_notice_message( $msg, $cls, $day ) {
+	if ( 'no' === g5d_exams_link() ) {
+		return $msg;
+	}
+	// Για ομάδα προσανατολισμού το Exams ρωτάει και κάθε τμήμα της χωριστά· οι γραμμές βγαίνουν από εκεί,
+	// ώστε να μην εμφανίζεται η ίδια δράση δύο φορές με διαφορετική διατύπωση.
+	if ( false !== mb_strpos( g5d_norm_cls( $cls ), '·', 0, 'UTF-8' ) ) {
+		return $msg;
+	}
+	$groups = g5d_exam_groups();
+	$ids    = get_posts(
+		array(
+			'post_type'   => G5D_CPT,
+			'post_status' => 'private',
+			'numberposts' => -1,
+			'fields'      => 'ids',
+			'meta_key'    => 'g5d_status', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'meta_value'  => 'approved', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			'orderby'     => 'ID',
+			'order'       => 'ASC',
+		)
+	);
+	$lines = array();
+	foreach ( $ids as $id ) {
+		$d    = g5d_request_data( $id );
+		$from = (string) $d['date_from'];
+		$to   = '' !== (string) $d['date_to'] ? (string) $d['date_to'] : $from;
+		if ( '' === $from || $day < $from || $day > $to || ! g5d_is_inschool( $d['action_type'] ) ) {
+			continue;
+		}
+		$grades = is_array( $d['grades'] ) ? $d['grades'] : array();
+		$all    = in_array( 'all', $grades, true );
+		if ( ! $all && ! g5d_cls_in_grades( $cls, $grades, $groups ) ) {
+			continue;
+		}
+		$lines[] = g5d_notice_line( $all ? 'όλο το σχολείο' : 'το ' . $cls, (string) $d['title'], (string) $d['time_from'], (string) $d['time_to'] );
+	}
+	if ( ! $lines ) {
+		return $msg;
+	}
+	$prev = is_string( $msg ) ? trim( $msg ) : '';
+	return ( '' !== $prev ? $prev . "\n" : '' ) . implode( "\n", array_unique( $lines ) );
+}
+add_filter( 'dgn_exam_notice', 'g5d_activity_notice_message', 10, 3 );
+
+/** Μία γραμμή ειδοποίησης (απλό κείμενο, χωρίς αλλαγές γραμμής μέσα της). */
+function g5d_notice_line( $who, $title, $time_from, $time_to ) {
+	$title = trim( preg_replace( '/\s+/u', ' ', $title ) );
+	$line  = 'Την ίδια ημέρα ' . $who . ' έχει δράση εντός σχολείου' . ( '' !== $title ? ': «' . $title . '»' : '' );
+	if ( '' !== $time_from && '' !== $time_to ) {
+		return $line . ', ' . $time_from . '–' . $time_to . '.';
+	}
+	if ( '' !== $time_from ) {
+		return $line . ', από ' . $time_from . '.';
+	}
+	return $line . ' (δεν έχει δηλωθεί ώρα· ελέγξτε με τον υπεύθυνο της δράσης).';
+}

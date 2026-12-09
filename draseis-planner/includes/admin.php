@@ -713,7 +713,7 @@ function g5d_admin_tab_settings() {
 								<p style="margin:4px 0 6px">Στο site σας είναι εγκατεστημένο και το Exams Planner (πρόγραμμα διαγωνισμάτων). Επιλέξτε αν θα συνδεθούν τα δύο plugins.</p>
 								<?php echo g5d_link_compare_html( $own_cl, $exams_cl ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 							<?php endif; ?>
-							<label style="display:block;margin-top:6px"><input type="radio" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[exams_link]" value="yes" <?php checked( $link, 'yes' ); ?>> <strong>Ναι:</strong> τα τμήματα αντλούνται από το Exams Planner και η φόρμα δεν επιτρέπει την υποβολή δράσης εκτός σχολείου την ημέρα που ένα τμήμα έχει διαγώνισμα.</label>
+							<label style="display:block;margin-top:6px"><input type="radio" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[exams_link]" value="yes" <?php checked( $link, 'yes' ); ?>> <strong>Ναι:</strong> τα τμήματα αντλούνται από το Exams Planner και η φόρμα δεν επιτρέπει την υποβολή δράσης εκτός σχολείου την ημέρα που ένα τμήμα έχει διαγώνισμα. Για τις δράσεις εντός σχολείου εμφανίζεται μόνο ειδοποίηση, στη φόρμα των δράσεων και στη δήλωση διαγωνίσματος.</label>
 							<label style="display:block;margin-top:4px"><input type="radio" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[exams_link]" value="no" <?php checked( $link, 'no' ); ?>> <strong>Όχι:</strong> τα δύο plugins λειτουργούν ανεξάρτητα, με δικά τους τμήματα και χωρίς έλεγχο διαγωνισμάτων.</label>
 						</div>
 					<?php endif; ?>
