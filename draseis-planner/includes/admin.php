@@ -179,7 +179,7 @@ function g5d_sanitize( $input ) {
 	if ( '' === $code ) {
 		$code = $code_old;
 	} elseif ( $code !== $code_old && g5d_code_problems( $code ) ) {
-		add_settings_error( 'g5d', 'g5d_code', 'Ο κωδικός καθηγητών δεν άλλαξε: πρέπει να έχει τουλάχιστον 8 λατινικούς χαρακτήρες, με κεφαλαίο, μικρό, αριθμό και ένα σύμβολο (# $ ! %).' );
+		add_settings_error( 'g5d', 'g5d_code', 'Ο κωδικός εκπαιδευτικών δεν άλλαξε: πρέπει να έχει τουλάχιστον 8 λατινικούς χαρακτήρες, με κεφαλαίο, μικρό, αριθμό και ένα σύμβολο (# $ ! %).' );
 		$code = $code_old;
 	} elseif ( $code !== $code_old ) {
 		$code_ver++;
@@ -188,7 +188,7 @@ function g5d_sanitize( $input ) {
 	$access_old = isset( $old['access'] ) ? (string) $old['access'] : 'code';
 	// Αλλαγή από ΠΣΔ σε κοινό κωδικό: δεν ενεργοποιείται αδύναμος (ή κενός) αποθηκευμένος κωδικός.
 	if ( 'code' === $access && 'code' !== $access_old && g5d_code_problems( $code ) ) {
-		add_settings_error( 'g5d', 'g5d_access', 'Η είσοδος δεν άλλαξε σε «κοινό κωδικό καθηγητών»: ο αποθηκευμένος κωδικός δεν πληροί τους κανόνες. Γράψτε νέο κωδικό και πατήστε ξανά «Αποθήκευση».' );
+		add_settings_error( 'g5d', 'g5d_access', 'Η είσοδος δεν άλλαξε σε «κοινό κωδικό εκπαιδευτικών»: ο αποθηκευμένος κωδικός δεν πληροί τους κανόνες. Γράψτε νέο κωδικό και πατήστε ξανά «Αποθήκευση».' );
 		$access = $access_old;
 	}
 	return array(
@@ -348,7 +348,7 @@ add_action( 'admin_menu', 'g5d_admin_menu' );
 /** Μετά την ενεργοποίηση, ανοίγει απευθείας η σελίδα ρυθμίσεων αν λείπει το email. */
 function g5d_on_activate() {
 	set_transient( 'g5d_redirect_settings', 1, 60 );
-	// Νέα εγκατάσταση (1.5.2): ισχυρός κοινός κωδικός καθηγητών από την αρχή, όπως στο Exams Planner.
+	// Νέα εγκατάσταση (1.5.2): ισχυρός κοινός κωδικός εκπαιδευτικών από την αρχή, όπως στο Exams Planner.
 	// Αποθηκεύεται μία φορά εδώ (όχι στις προεπιλογές), ώστε να μην αλλάζει σε κάθε φόρτωση.
 	$saved = get_option( G5D_OPT, null );
 	if ( ! is_array( $saved ) ) {
@@ -619,7 +619,7 @@ function g5d_admin_tab_settings() {
 			<div><strong>Σελίδα φόρμας:</strong> δεν βρέθηκε.</div>
 		<?php endif; ?>
 		<?php if ( 'code' === $s['access'] && '' !== (string) $s['code'] ) : ?>
-			<div><strong>Κωδικός καθηγητών:</strong> <code style="font-size:15px"><?php echo esc_html( $s['code'] ); ?></code></div>
+			<div><strong>Κωδικός εκπαιδευτικών:</strong> <code style="font-size:15px"><?php echo esc_html( $s['code'] ); ?></code></div>
 		<?php endif; ?>
 		<div class="g5d-muted">Αν χρησιμοποιείτε πρόσθετο cache (π.χ. WP Fastest Cache, LiteSpeed, WP Rocket), εξαιρέστε τις δύο σελίδες από την cache, ώστε να εμφανίζονται πάντα οι τρέχουσες δράσεις.</div>
 	</div>
@@ -628,18 +628,18 @@ function g5d_admin_tab_settings() {
 		<?php settings_fields( 'g5d' ); ?>
 
 		<section class="g5d-card">
-			<div class="g5d-card-head"><span class="g5d-num">1</span><h2 class="g5d-card-title">Είσοδος καθηγητών</h2><span class="g5d-card-sub">ποιοι και πώς υποβάλλουν δράσεις</span></div>
+			<div class="g5d-card-head"><span class="g5d-num">1</span><h2 class="g5d-card-title">Είσοδος εκπαιδευτικών</h2><span class="g5d-card-sub">ποιοι και πώς υποβάλλουν δράσεις</span></div>
 			<div class="g5d-row">
 				<div class="g5d-lbl">Τρόπος εισόδου</div>
 				<div>
 					<fieldset>
 						<label class="g5d-opt"><input type="radio" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[access]" value="sso" <?php checked( $s['access'], 'sso' ); ?>> Με τον <strong>λογαριασμό ΠΣΔ (sch.gr)</strong>, μόνο εκπαιδευτικοί της σχολικής μονάδας με εγγραφή στο ΠΣΔ</label>
-						<label class="g5d-opt"><input type="radio" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[access]" value="code" <?php checked( $s['access'], 'code' ); ?>> Με <strong>κοινό κωδικό καθηγητών</strong>, τον οποίο ορίζετε παρακάτω</label>
+						<label class="g5d-opt"><input type="radio" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[access]" value="code" <?php checked( $s['access'], 'code' ); ?>> Με <strong>κοινό κωδικό εκπαιδευτικών</strong>, τον οποίο ορίζετε παρακάτω</label>
 					</fieldset>
 				</div>
 			</div>
 			<div class="g5d-row g5d-code-row">
-				<div class="g5d-lbl"><label for="dgn-code">Κωδικός καθηγητών</label></div>
+				<div class="g5d-lbl"><label for="dgn-code">Κωδικός εκπαιδευτικών</label></div>
 				<div>
 					<input id="dgn-code" class="regular-text" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[code]" value="<?php echo esc_attr( $s['code'] ); ?>" autocomplete="off" autocapitalize="none" spellcheck="false">
 					<p id="g5d-code-strength" class="g5d-strength" aria-live="polite"></p>
@@ -723,7 +723,7 @@ function g5d_admin_tab_settings() {
 				<div class="g5d-lbl"><label for="g5d_form_url">Σελίδα φόρμας</label></div>
 				<div>
 					<input type="url" id="g5d_form_url" class="large-text code" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[form_url]" value="<?php echo esc_attr( $s['form_url'] ); ?>">
-					<p class="description">Η διεύθυνση της σελίδας με τη φόρμα υποβολής. Συμπληρώνεται αυτόματα όταν δημοσιεύετε τη σελίδα. Από αυτήν εμφανίζεται το κουμπί «Είσοδος καθηγητών» κάτω από το πρόγραμμα. Αφήστε το πεδίο κενό αν δεν θέλετε να φαίνεται το κουμπί (όχι όμως αν η είσοδος γίνεται με ΠΣΔ).</p>
+					<p class="description">Η διεύθυνση της σελίδας με τη φόρμα υποβολής. Συμπληρώνεται αυτόματα όταν δημοσιεύετε τη σελίδα. Από αυτήν εμφανίζεται το κουμπί «Είσοδος εκπαιδευτικών» κάτω από το πρόγραμμα. Αφήστε το πεδίο κενό αν δεν θέλετε να φαίνεται το κουμπί (όχι όμως αν η είσοδος γίνεται με ΠΣΔ).</p>
 				</div>
 			</div>
 			<div class="g5d-row">

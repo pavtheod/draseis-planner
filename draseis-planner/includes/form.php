@@ -322,7 +322,7 @@ function g5d_decide_action() {
 			update_post_meta( $id, 'g5d_token_used', 1 );
 			update_post_meta( $id, 'g5d_decided_at', time() );
 			update_post_meta( $id, 'g5d_decision_note', 'Σύγκρουση με διαγώνισμα: ' . g5d_conflict_text( $conflicts ) );
-			g5d_render_page( 'Η δράση δεν εγκρίθηκε', '<p>Υπάρχει διαγώνισμα την ίδια ημέρα: ' . esc_html( g5d_conflict_text( $conflicts ) ) . '. Η αίτηση σημειώθηκε ως απορριφθείσα· ο καθηγητής πρέπει να υποβάλει νέα πρόταση με άλλη ημερομηνία.</p>' );
+			g5d_render_page( 'Η δράση δεν εγκρίθηκε', '<p>Υπάρχει διαγώνισμα την ίδια ημέρα: ' . esc_html( g5d_conflict_text( $conflicts ) ) . '. Η αίτηση σημειώθηκε ως απορριφθείσα, πρέπει να υποβληθεί νέα πρόταση με άλλη ημερομηνία.</p>' );
 		}
 	}
 	update_post_meta( $id, 'g5d_status', 'approve' === $do ? 'approved' : 'rejected' );
@@ -396,7 +396,7 @@ function g5d_submit_action() {
 	g5d_send_request_mail( $id, $c, $token );
 	$args = array( 'g5d' => 'sent' );
 	if ( $conflicts ) {
-		// Δράση εντός σχολείου την ημέρα διαγωνίσματος: δεν μπλοκάρεται, αλλά ο καθηγητής ειδοποιείται.
+		// Δράση εντός σχολείου την ημέρα διαγωνίσματος: δεν μπλοκάρεται, αλλά ο εκπαιδευτικός ειδοποιείται.
 		$ck = wp_generate_password( 12, false );
 		set_transient( 'g5d_conf_' . $ck, g5d_conflict_text( $conflicts ), 10 * MINUTE_IN_SECONDS );
 		$args['g5d_conf'] = $ck;

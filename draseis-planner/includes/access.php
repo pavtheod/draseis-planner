@@ -40,7 +40,7 @@ function g5d_credit_script() {
   if (!credit || credit.getAttribute('data-g5d-fit')) return;
   credit.setAttribute('data-g5d-fit', '1');
   var app = lastBefore('.g5d', credit); /* η εφαρμογή (πρόγραμμα, φόρμα ή είσοδος) */
-  /* Το τέλος της εφαρμογής: το αμέσως προηγούμενο ορατό στοιχείο (στο πρόγραμμα το κουμπί «Είσοδος καθηγητών»). */
+  /* Το τέλος της εφαρμογής: το αμέσως προηγούμενο ορατό στοιχείο (στο πρόγραμμα το κουμπί «Είσοδος εκπαιδευτικών»). */
   var end = credit.previousElementSibling;
   while (end) {
     var skip = end.tagName === 'SCRIPT' || end.tagName === 'STYLE' || end.hidden || !end.getClientRects().length;
@@ -107,7 +107,7 @@ function g5d_shortcode( $atts ) {
 	$html = g5d_render( $data['events'], $data['fetched'], $show_past, time(), wp_timezone() );
 	$url  = g5d_settings()['form_url'];
 	if ( '' !== $url ) {
-		$html .= '<p class="g5d-cta"><a class="g5d-btn" href="' . esc_url( ( 'sso' === g5d_settings()['access'] && ! g5d_has_access() ) ? add_query_arg( 'g5d_sso', '1', $url ) : $url ) . '">Είσοδος καθηγητών</a></p>';
+		$html .= '<p class="g5d-cta"><a class="g5d-btn" href="' . esc_url( ( 'sso' === g5d_settings()['access'] && ! g5d_has_access() ) ? add_query_arg( 'g5d_sso', '1', $url ) : $url ) . '">Είσοδος εκπαιδευτικών</a></p>';
 	}
 	$html .= g5d_credit();
 	return $html;
@@ -119,7 +119,7 @@ add_shortcode( 'draseis_planner', 'g5d_shortcode' );
  * ---------------------------------------------------------------------- */
 
 /* -------------------------------------------------------------------------
- * Πρόσβαση καθηγητών: διακριτικά (cookies) για τον κοινό κωδικό και για τη σύνδεση ΠΣΔ.
+ * Πρόσβαση εκπαιδευτικών: διακριτικά (cookies) για τον κοινό κωδικό και για τη σύνδεση ΠΣΔ.
  * ---------------------------------------------------------------------- */
 
 function g5d_secret() {
@@ -230,7 +230,7 @@ function g5d_logout_action() {
 }
 
 /**
- * Η σελίδα εισόδου καθηγητών (κοινός κωδικός ή ΠΣΔ). Τη δείχνει η φόρμα [draseis_form] σε όσους δεν έχουν πρόσβαση.
+ * Η σελίδα εισόδου εκπαιδευτικών (κοινός κωδικός ή ΠΣΔ). Τη δείχνει η φόρμα [draseis_form] σε όσους δεν έχουν πρόσβαση.
  */
 function g5d_gate_shortcode( $atts ) {
 	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
