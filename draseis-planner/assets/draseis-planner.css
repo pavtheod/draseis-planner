@@ -80,7 +80,11 @@
 	border-radius: 8px;
 	border-top: 1px solid var(--g5d-row-line);
 }
-.g5d-row.is-past { opacity: .55; }
+/* Παρελθούσες δράσεις: χωρίς διαφάνεια, μόνο απαλότερο κείμενο (το κουτάκι ημερομηνίας μένει ίδιο). */
+.g5d-row.is-past .g5d-time,
+.g5d-row.is-past .g5d-main,
+.g5d-row.is-past .g5d-title,
+.g5d-row.is-past .g5d-extra dd { color: var(--g5d-muted); }
 .g5d-row.is-next { background: var(--g5d-next-bg); box-shadow: inset 4px 0 0 var(--g5d-accent); }
 
 .g5d-date { grid-area: date; display: flex; flex-direction: column; align-items: center; line-height: 1.1; padding: 6px 0; background: var(--g5d-chip-bg); border-radius: 6px; }
@@ -119,7 +123,7 @@
 
 .g5d-badge { display: none; font-size: 12px; font-weight: 700; line-height: 1.5; border-radius: 999px; padding: 1px 10px; }
 .g5d-row.is-next .g5d-badge-next { display: inline-block; color: #92400e; background: #fef3c7; }
-.g5d-row.is-past .g5d-badge-past { display: inline-block; color: #475569; background: #f1f5f9; }
+.g5d-row.is-past .g5d-badge-past { display: inline-block; color: #166534; background: #dcfce7; }
 
 .g5d .g5d-empty { margin: 0; padding: 32px; text-align: center; color: var(--g5d-muted); background: #f8fafc; border-radius: 8px; }
 .g5d .g5d-updated { margin: 0; font-size: 13px; color: var(--g5d-muted); }

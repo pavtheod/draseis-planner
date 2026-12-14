@@ -195,6 +195,57 @@ function g5d_show_keys() {
 	return array_values( array_intersect( array_keys( g5d_extra_fields() ), $opt ) );
 }
 
+/**
+ * Τα στοιχεία κάθε δράσης στη σελίδα του προγράμματος, με τη σειρά που εμφανίζονται (ημερομηνία, ώρα και τίτλος φαίνονται πάντα).
+ * Το «location» είναι ο χώρος και το «grades» η ομάδα / τα τμήματα.
+ */
+function g5d_layout_fields() {
+	$out = array(
+		'action_type' => 'Τύπος δράσης',
+		'location'    => 'Χώρος',
+		'grades'      => 'Ομάδα / Τμήματα',
+	);
+	foreach ( g5d_extra_fields() as $k => $label ) {
+		if ( 'action_type' !== $k ) {
+			$out[ $k ] = $label;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Πού φαίνεται κάθε στοιχείο: «show» (ορατό), «more» (στο «Περισσότερα»), «hide» (δεν εμφανίζεται).
+ * Αν δεν έχει αποθηκευτεί ποτέ, ισχύει ό,τι πριν: τύπος, χώρος και ομάδα ορατά, τα επιπλέον στοιχεία της παλιάς
+ * επιλογής (g5d_show) στο «Περισσότερα», τα υπόλοιπα κρυφά. Έτσι η αναβάθμιση δεν αλλάζει την εμφάνιση.
+ */
+function g5d_layout() {
+	$shown = g5d_show_keys();
+	$def   = array();
+	foreach ( array_keys( g5d_layout_fields() ) as $k ) {
+		$def[ $k ] = in_array( $k, array( 'action_type', 'location', 'grades' ), true ) ? 'show' : ( in_array( $k, $shown, true ) ? 'more' : 'hide' );
+	}
+	$opt = get_option( 'g5d_layout', null );
+	if ( ! is_array( $opt ) ) {
+		return $def;
+	}
+	foreach ( $def as $k => $v ) {
+		if ( isset( $opt[ $k ] ) && in_array( $opt[ $k ], array( 'show', 'more', 'hide' ), true ) ) {
+			$def[ $k ] = $opt[ $k ];
+		}
+	}
+	return $def;
+}
+
+function g5d_sanitize_layout( $input ) {
+	$input = is_array( $input ) ? $input : array();
+	$out   = array();
+	foreach ( array_keys( g5d_layout_fields() ) as $k ) {
+		$v         = isset( $input[ $k ] ) ? sanitize_key( $input[ $k ] ) : '';
+		$out[ $k ] = in_array( $v, array( 'show', 'more', 'hide' ), true ) ? $v : 'hide';
+	}
+	return $out;
+}
+
 /** Αν φαίνονται από την αρχή οι παλαιότερες δράσεις. Προεπιλογή (καμία αποθήκευση): ναι (1.5.2). */
 function g5d_show_past_default() {
 	return (bool) get_option( 'g5d_show_past', 1 );

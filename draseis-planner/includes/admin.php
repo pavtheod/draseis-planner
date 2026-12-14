@@ -370,7 +370,7 @@ add_action( 'admin_post_g5d_link', 'g5d_admin_link' );
 function g5d_admin_init() {
 	register_setting( 'g5d', G5D_OPT, array( 'sanitize_callback' => 'g5d_sanitize' ) );
 	register_setting( 'g5d_show_group', 'g5d_show_past', array( 'sanitize_callback' => function ( $v ) { return empty( $v ) ? 0 : 1; }, 'default' => 1 ) );
-	register_setting( 'g5d_show_group', 'g5d_show', array( 'sanitize_callback' => 'g5d_sanitize_show' ) ); // χωρίς προεπιλογή εδώ: βλ. g5d_show_keys()
+	register_setting( 'g5d_show_group', 'g5d_layout', array( 'sanitize_callback' => 'g5d_sanitize_layout' ) ); // χωρίς προεπιλογή εδώ: βλ. g5d_layout() (η παλιά g5d_show διαβάζεται μόνο για την αρχική τιμή) // χωρίς προεπιλογή εδώ: βλ. g5d_show_keys()
 }
 add_action( 'admin_init', 'g5d_admin_init' );
 
@@ -465,7 +465,7 @@ function g5d_admin_tab_backup() {
 
 /** Καρτέλα «Εμφάνιση»: τι βλέπουν οι επισκέπτες στη δημόσια σελίδα του προγράμματος. */
 function g5d_admin_tab_display() {
-	$selected = g5d_show_keys();
+	$layout = g5d_layout();
 	?>
 	<style>
 		.g5d-display { max-width: 1100px; }
@@ -479,12 +479,16 @@ function g5d_admin_tab_display() {
 		.g5d-display .g5d-lbl { font-weight: 600; padding-top: 1px; }
 		.g5d-display .g5d-row .description { margin: 6px 0 0; }
 		.g5d-display .g5d-opt { display: block; margin: 4px 0; }
+		.g5d-display .g5d-lay { display: grid; grid-template-columns: 220px 220px; gap: 6px 16px; align-items: center; }
+		.g5d-display .g5d-lay select { width: 100%; }
+		.g5d-display .g5d-lay-head { grid-column: 1 / -1; margin: 10px 0 0; padding-bottom: 4px; border-bottom: 1px solid #dcdcde; font-weight: 600; color: #1d2327; }
+		.g5d-display .g5d-lay-head:first-child { margin-top: 0; }
+		@media (max-width: 782px) { .g5d-display .g5d-lay { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 		@media (max-width: 782px) { .g5d-display .g5d-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
 	</style>
 	<p>Τι βλέπουν οι επισκέπτες στη δημόσια σελίδα του προγράμματος. Οι αλλαγές ισχύουν αμέσως.</p>
 	<form method="post" action="options.php" class="g5d-display">
 		<?php settings_fields( 'g5d_show_group' ); ?>
-		<input type="hidden" name="g5d_show[]" value="">
 		<section class="g5d-card">
 			<div class="g5d-card-head"><span class="g5d-num">1</span><h2 class="g5d-card-title">Ποιες δράσεις φαίνονται</h2></div>
 			<div class="g5d-row">
@@ -500,16 +504,40 @@ function g5d_admin_tab_display() {
 			<div class="g5d-card-head"><span class="g5d-num">2</span><h2 class="g5d-card-title">Τι φαίνεται σε κάθε δράση</h2></div>
 			<div class="g5d-row">
 				<div class="g5d-lbl">Πάντα</div>
-				<div>Ημερομηνία, ώρα, τίτλος, τύπος δράσης, χώρος και ομάδα/τμήματα.</div>
+				<div>Ημερομηνία, ώρα και τίτλος.</div>
 			</div>
 			<div class="g5d-row">
-				<div class="g5d-lbl">Επιπλέον στοιχεία</div>
+				<div class="g5d-lbl">Στοιχεία</div>
 				<div>
-					<?php foreach ( g5d_extra_fields() as $k => $label ) : ?>
-						<?php if ( 'action_type' === $k ) { continue; } // Ο τύπος φαίνεται πάντα κάτω από τον τίτλο. ?>
-						<label class="g5d-opt"><input type="checkbox" name="g5d_show[]" value="<?php echo esc_attr( $k ); ?>" <?php checked( in_array( $k, $selected, true ) ); ?>> <?php echo esc_html( $label ); ?></label>
-					<?php endforeach; ?>
-					<p class="description">Η σελίδα του προγράμματος είναι δημόσια. Αφαιρέστε την επιλογή από όσα στοιχεία δεν θέλετε να εμφανίζονται, π.χ. από τα ονόματα των εκπαιδευτικών.</p>
+					<div class="g5d-lay">
+						<?php
+						// Ομαδοποίηση όπως θα φαίνεται η δράση (μετά την «Αποθήκευση»): ορατά, «Περισσότερα», όσα δεν εμφανίζονται.
+						$groups = array( 'show' => 'Ορατά', 'more' => 'Περισσότερα', 'hide' => 'Δεν εμφανίζονται' );
+						foreach ( $groups as $g => $g_title ) :
+							$in_group = array_filter(
+								g5d_layout_fields(),
+								function ( $k ) use ( $layout, $g ) {
+									return $layout[ $k ] === $g;
+								},
+								ARRAY_FILTER_USE_KEY
+							);
+							if ( ! $in_group ) {
+								continue;
+							}
+							?>
+							<div class="g5d-lay-head"><?php echo esc_html( $g_title ); ?></div>
+							<?php foreach ( $in_group as $k => $label ) : ?>
+								<label for="g5d-lay-<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $label ); ?></label>
+								<select id="g5d-lay-<?php echo esc_attr( $k ); ?>" name="g5d_layout[<?php echo esc_attr( $k ); ?>]">
+									<option value="show" <?php selected( $layout[ $k ], 'show' ); ?>>Ορατό</option>
+									<option value="more" <?php selected( $layout[ $k ], 'more' ); ?>>Περισσότερα</option>
+									<option value="hide" <?php selected( $layout[ $k ], 'hide' ); ?>>Δεν εμφανίζεται</option>
+								</select>
+							<?php endforeach; ?>
+						<?php endforeach; ?>
+					</div>
+					<p class="description">Ορατό: εμφανίζεται κάτω από τον τίτλο.<br>Περισσότερα: εμφανίζεται με το κουμπί «Περισσότερα». Αν δεν υπάρχει κανένα στοιχείο, το κουμπί δεν εμφανίζεται.<br>Δεν εμφανίζεται: το στοιχείο δεν εμφανίζεται δημόσια.</p>
+					<p class="description" style="margin-top:10px">Μετά την «Αποθήκευση», κάθε στοιχείο τοποθετείται στην ομάδα που επιλέξατε.</p>
 				</div>
 			</div>
 		</section>

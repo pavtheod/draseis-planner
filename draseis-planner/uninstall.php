@@ -20,6 +20,7 @@ foreach ( (array) $g5d_ids as $g5d_id ) {
 delete_option( 'g5d_settings' );
 delete_option( 'g5d_show' );
 delete_option( 'g5d_show_past' );
+delete_option( 'g5d_layout' );
 delete_option( 'draseis_exams_link' ); // κοινή με το Exams Planner: χωρίς αυτή ξαναρωτάει
 delete_option( 'g5d_events_backup' );
 delete_option( 'g5d_last_error' );

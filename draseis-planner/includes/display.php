@@ -54,8 +54,8 @@ function g5d_render( array $events, $fetched, $show_past, $now_ts, DateTimeZone 
 	}
 
 	$root_class = 'g5d' . ( $show_past ? ' g5d-show-past' : '' );
-	$show_keys  = g5d_show_keys();
-	$labels     = g5d_extra_fields();
+	$layout     = g5d_layout();
+	$labels     = g5d_layout_fields();
 	ob_start();
 	?>
 	<div class="<?php echo esc_attr( $root_class ); ?>">
@@ -130,29 +130,34 @@ function g5d_render( array $events, $fetched, $show_past, $now_ts, DateTimeZone 
 								$group_parts[] = 'Όλο το σχολείο';
 							}
 							?>
-							<dl class="g5d-extra">
-								<?php if ( ! empty( $e['extra']['action_type'] ) ) : ?>
-									<div><dt>Τύπος δράσης</dt><dd><?php echo esc_html( g5d_strip_type_number( $e['extra']['action_type'] ) ); ?></dd></div>
-								<?php endif; ?>
-								<?php if ( '' !== $e['location'] ) : ?>
-									<div><dt>Χώρος</dt><dd><?php echo esc_html( $e['location'] ); ?></dd></div>
-								<?php endif; ?>
-								<div><dt>Ομάδα / Τμήματα</dt><dd><?php echo esc_html( implode( ', ', $group_parts ) ); ?></dd></div>
-							</dl>
 							<?php
-							$extra_fields = array();
-							foreach ( $show_keys as $k ) {
-								if ( 'action_type' !== $k && isset( $e['extra'][ $k ] ) ) {
-									$extra_fields[ $k ] = $e['extra'][ $k ];
+							// Τα στοιχεία της δράσης, με τη σειρά της «Εμφάνισης»: ορατά κάτω από τον τίτλο ή στο «Περισσότερα».
+							$vals = array(
+								'action_type' => ! empty( $e['extra']['action_type'] ) ? g5d_strip_type_number( $e['extra']['action_type'] ) : '',
+								'location'    => (string) $e['location'],
+								'grades'      => implode( ', ', $group_parts ),
+							);
+							$parts = array( 'show' => array(), 'more' => array() );
+							foreach ( $labels as $k => $label ) {
+								$v = isset( $vals[ $k ] ) ? $vals[ $k ] : ( isset( $e['extra'][ $k ] ) ? (string) $e['extra'][ $k ] : '' );
+								if ( '' !== $v && isset( $parts[ $layout[ $k ] ] ) ) {
+									$parts[ $layout[ $k ] ][ $label ] = $v;
 								}
 							}
-							if ( $extra_fields ) :
-								?>
+							?>
+							<?php if ( $parts['show'] ) : ?>
+								<dl class="g5d-extra">
+									<?php foreach ( $parts['show'] as $label => $v ) : ?>
+										<div><dt><?php echo esc_html( $label ); ?></dt><dd><?php echo nl2br( esc_html( $v ) ); ?></dd></div>
+									<?php endforeach; ?>
+								</dl>
+							<?php endif; ?>
+							<?php if ( $parts['more'] ) : ?>
 								<details class="g5d-more">
 									<summary>Περισσότερα</summary>
 									<dl class="g5d-extra">
-										<?php foreach ( $extra_fields as $k => $v ) : ?>
-											<div><dt><?php echo esc_html( $labels[ $k ] ); ?></dt><dd><?php echo nl2br( esc_html( $v ) ); ?></dd></div>
+										<?php foreach ( $parts['more'] as $label => $v ) : ?>
+											<div><dt><?php echo esc_html( $label ); ?></dt><dd><?php echo nl2br( esc_html( $v ) ); ?></dd></div>
 										<?php endforeach; ?>
 									</dl>
 								</details>
