@@ -48,12 +48,43 @@ function g5d_reopen_action() {
 }
 add_action( 'admin_post_g5d_reopen', 'g5d_reopen_action' );
 
+/**
+ * Αίτηση σε εκκρεμότητα: ξαναστέλνει το email με τα κουμπιά έγκρισης/απόρριψης (π.χ. αν το email διαγράφηκε
+ * ή ο σύνδεσμος έληξε). Φτιάχνει νέο σύνδεσμο 14 ημερών· τα κουμπιά του προηγούμενου email δεν ισχύουν πια.
+ * Η έγκριση γίνεται, όπως πάντα, από το email, με όλους τους ελέγχους.
+ */
+function g5d_resend_action() {
+	$id = isset( $_GET['id'] ) ? absint( wp_unslash( $_GET['id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	check_admin_referer( 'g5d_resend_' . $id );
+	$post = $id ? get_post( $id ) : null;
+	if ( ! $post || G5D_CPT !== $post->post_type || ! current_user_can( 'edit_post', $id ) ) {
+		wp_die( 'Δεν έχετε δικαίωμα.' );
+	}
+	$d = g5d_request_data( $id );
+	if ( 'pending' !== $d['status'] ) {
+		wp_safe_redirect( admin_url( 'edit.php?post_type=' . G5D_CPT ) );
+		exit;
+	}
+	$token = g5d_token_new();
+	update_post_meta( $id, 'g5d_token_hash', hash( 'sha256', $token ) );
+	update_post_meta( $id, 'g5d_token_expires', time() + G5D_TOKEN_DAYS * DAY_IN_SECONDS );
+	update_post_meta( $id, 'g5d_token_used', 0 );
+	$sent = g5d_send_request_mail( $id, $d, $token );
+	wp_safe_redirect( admin_url( 'edit.php?post_type=' . G5D_CPT . '&g5d_resent=' . ( $sent ? '1' : '0' ) ) );
+	exit;
+}
+add_action( 'admin_post_g5d_resend', 'g5d_resend_action' );
+
 add_filter(
 	'post_row_actions',
 	function ( $actions, $post ) {
 		if ( G5D_CPT === $post->post_type && 'approved' === get_post_meta( $post->ID, 'g5d_status', true ) ) {
 			$url                   = wp_nonce_url( admin_url( 'admin-post.php?action=g5d_cancel&id=' . $post->ID ), 'g5d_cancel_' . $post->ID );
 			$actions['g5d_cancel'] = '<a href="' . esc_url( $url ) . '" onclick="return confirm(\'Να ακυρωθεί η δράση; Θα κρυφτεί από τη σελίδα του προγράμματος.\');">Ακύρωση δράσης</a>';
+		}
+		if ( G5D_CPT === $post->post_type && 'pending' === get_post_meta( $post->ID, 'g5d_status', true ) ) {
+			$url                   = wp_nonce_url( admin_url( 'admin-post.php?action=g5d_resend&id=' . $post->ID ), 'g5d_resend_' . $post->ID );
+			$actions['g5d_resend'] = '<a href="' . esc_url( $url ) . '" onclick="return confirm(\'Να σταλεί ξανά το email με τα κουμπιά έγκρισης; Τα κουμπιά του προηγούμενου email δεν θα ισχύουν πια.\');">Αποστολή ξανά του email</a>';
 		}
 		if ( G5D_CPT === $post->post_type && in_array( get_post_meta( $post->ID, 'g5d_status', true ), array( 'cancelled', 'rejected' ), true ) ) {
 			$url                    = wp_nonce_url( admin_url( 'admin-post.php?action=g5d_reopen&id=' . $post->ID ), 'g5d_reopen_' . $post->ID );
@@ -142,6 +173,13 @@ add_action(
 		}
 		if ( isset( $_GET['g5d_reopened'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			echo '<div class="notice notice-success is-dismissible"><p>Η αίτηση επανήλθε σε εκκρεμότητα και στάλθηκε νέο email απόφασης.</p></div>';
+		}
+		if ( isset( $_GET['g5d_resent'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( '1' === $_GET['g5d_resent'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				echo '<div class="notice notice-success is-dismissible"><p>Το email με τα κουμπιά έγκρισης στάλθηκε ξανά στο ' . esc_html( g5d_notify_email() ) . '.</p></div>';
+			} else {
+				echo '<div class="notice notice-error is-dismissible"><p>Το email δεν στάλθηκε. Ελέγξτε τη ρύθμιση SMTP της ιστοσελίδας και δοκιμάστε ξανά.</p></div>';
+			}
 		}
 	}
 );
