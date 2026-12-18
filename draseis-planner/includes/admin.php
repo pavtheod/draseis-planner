@@ -370,6 +370,9 @@ add_action( 'admin_post_g5d_link', 'g5d_admin_link' );
 function g5d_admin_init() {
 	register_setting( 'g5d', G5D_OPT, array( 'sanitize_callback' => 'g5d_sanitize' ) );
 	register_setting( 'g5d_show_group', 'g5d_show_past', array( 'sanitize_callback' => function ( $v ) { return empty( $v ) ? 0 : 1; }, 'default' => 1 ) );
+	register_setting( 'g5d_show_group', 'g5d_home', array( 'sanitize_callback' => function ( $v ) { return empty( $v ) ? 0 : 1; }, 'default' => 0 ) );
+	register_setting( 'g5d_show_group', 'g5d_home_past_max', array( 'sanitize_callback' => function ( $v ) { return max( 1, min( 10, (int) $v ) ); }, 'default' => 3 ) );
+	register_setting( 'g5d_show_group', 'g5d_home_past_days', array( 'sanitize_callback' => function ( $v ) { return max( 1, min( 3650, (int) $v ) ); }, 'default' => 30 ) );
 	register_setting( 'g5d_show_group', 'g5d_layout', array( 'sanitize_callback' => 'g5d_sanitize_layout' ) ); // χωρίς προεπιλογή εδώ: βλ. g5d_layout() (η παλιά g5d_show διαβάζεται μόνο για την αρχική τιμή) // χωρίς προεπιλογή εδώ: βλ. g5d_show_keys()
 }
 add_action( 'admin_init', 'g5d_admin_init' );
@@ -486,7 +489,7 @@ function g5d_admin_tab_display() {
 		@media (max-width: 782px) { .g5d-display .g5d-lay { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 		@media (max-width: 782px) { .g5d-display .g5d-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
 	</style>
-	<p>Τι βλέπουν οι επισκέπτες στη δημόσια σελίδα του προγράμματος. Οι αλλαγές ισχύουν αμέσως.</p>
+	<p>Τι βλέπουν οι επισκέπτες στη σελίδα του προγράμματος και στην αρχική σελίδα. Οι αλλαγές ισχύουν αμέσως.</p>
 	<form method="post" action="options.php" class="g5d-display">
 		<?php settings_fields( 'g5d_show_group' ); ?>
 		<section class="g5d-card">
@@ -538,6 +541,29 @@ function g5d_admin_tab_display() {
 					</div>
 					<p class="description">Ορατό: εμφανίζεται κάτω από τον τίτλο.<br>Περισσότερα: εμφανίζεται με το κουμπί «Περισσότερα». Αν δεν υπάρχει κανένα στοιχείο, το κουμπί δεν εμφανίζεται.<br>Δεν εμφανίζεται: το στοιχείο δεν εμφανίζεται δημόσια.</p>
 					<p class="description" style="margin-top:10px">Μετά την «Αποθήκευση», κάθε στοιχείο τοποθετείται στην ομάδα που επιλέξατε.</p>
+				</div>
+			</div>
+		</section>
+		<section class="g5d-card">
+			<div class="g5d-card-head"><span class="g5d-num">3</span><h2 class="g5d-card-title">Λωρίδα στην αρχική σελίδα</h2></div>
+			<div class="g5d-row">
+				<div class="g5d-lbl">Επόμενες δράσεις</div>
+				<div>
+					<label><input type="checkbox" name="g5d_home" value="1" <?php checked( g5d_home_enabled() ); ?>> Να εμφανίζονται στην αρχική σελίδα</label>
+					<p class="description">Οι εγκεκριμένες δράσεις των επόμενων <?php echo (int) G5D_HOME_DAYS; ?> ημερών, έως <?php echo (int) G5D_HOME_MAX; ?>, με τίτλο και την αρχή της περιγραφής. Με κλικ ανοίγει η δράση στη σελίδα του προγράμματος. Αν δεν υπάρχει δράση στις επόμενες <?php echo (int) G5D_HOME_DAYS; ?> ημέρες, εμφανίζεται η επόμενη. Αν δεν υπάρχει καμία επόμενη, εμφανίζονται οι πιο πρόσφατες που έγιναν.</p>
+					<p class="description">Η περιγραφή και τα τμήματα εμφανίζονται μόνο αν δεν έχουν οριστεί «Δεν εμφανίζεται» στην ενότητα 2.</p>
+				</div>
+			</div>
+			<div class="g5d-row">
+				<div class="g5d-lbl">Πρόσφατες δράσεις</div>
+				<div>
+					<p><label>Πόσες: <input type="number" name="g5d_home_past_max" min="1" max="10" step="1" value="<?php echo (int) g5d_home_past_max(); ?>" class="small-text"></label></p>
+					<p><label>Πόσες ημέρες πίσω: <input type="number" name="g5d_home_past_days" min="1" max="3650" step="1" value="<?php echo (int) g5d_home_past_days(); ?>" class="small-text"></label></p>
+					<p class="description">Εμφανίζονται μόνο όταν δεν υπάρχει καμία επόμενη δράση, η πιο πρόσφατη πρώτη. Για παράδειγμα, 365 ημέρες για έναν χρόνο. Οι δράσεις προηγούμενης σχολικής χρονιάς δείχνουν και το έτος, και ο σύνδεσμός τους ανοίγει τη σελίδα του προγράμματος, που δείχνει μόνο την τρέχουσα χρονιά.</p>
+					<?php if ( g5d_home_enabled() && '' === g5d_program_url() ) : ?>
+						<p class="description" style="color:#b32d2e">Δεν βρέθηκε δημοσιευμένη σελίδα με το shortcode <code>[draseis_planner]</code>. Η λωρίδα εμφανίζεται, αλλά χωρίς σύνδεσμο προς το πρόγραμμα.</p>
+					<?php endif; ?>
+					<p class="description">Για προχωρημένους: για άλλη θέση, γράψτε το shortcode <code>[draseis_lorida]</code> στη σελίδα που θέλετε.</p>
 				</div>
 			</div>
 		</section>

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Draseis Planner
  * Description:       Οι εκπαιδευτικοί υποβάλλουν προτάσεις για σχολικές δράσεις, ο διευθυντής τις εγκρίνει με ένα κλικ από το email και οι εγκεκριμένες εμφανίζονται σε πρόγραμμα στη σελίδα του σχολείου. Shortcodes: [draseis_planner], [draseis_form]
- * Version:           1.5.12
+ * Version:           1.5.16
  * Author:            5ο Γυμνάσιο Χανίων
  * Requires at least: 6.0
  * Requires PHP:      7.4
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'G5D_VERSION', '1.5.12' );
+define( 'G5D_VERSION', '1.5.16' );
 define( 'G5D_OPT', 'g5d_settings' );
 define( 'G5D_COOKIE', 'g5d_access' );
 define( 'G5D_ACCESS_HOURS', 4 );
@@ -25,6 +25,7 @@ define( 'G5D_FILE', __FILE__ );
 require_once __DIR__ . '/includes/calendar.php';
 require_once __DIR__ . '/includes/holidays.php';
 require_once __DIR__ . '/includes/display.php';
+require_once __DIR__ . '/includes/home.php';
 require_once __DIR__ . '/includes/access.php';
 require_once __DIR__ . '/includes/sso.php';
 require_once __DIR__ . '/includes/requests.php';

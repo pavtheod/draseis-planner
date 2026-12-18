@@ -105,7 +105,7 @@ function g5d_render( array $events, $fetched, $show_past, $now_ts, DateTimeZone 
 					$e   = $r['e'];
 					$cls = 'g5d-row' . ( $r['is_past'] ? ' is-past' : '' ) . ( $r['is_next'] ? ' is-next' : '' );
 					?>
-					<div class="<?php echo esc_attr( $cls ); ?>" data-grades="<?php echo esc_attr( $r['letters'] ); ?>" data-past="<?php echo $r['is_past'] ? '1' : '0'; ?>" data-day="<?php echo esc_attr( $r['day_key'] ); ?>"<?php echo ( ! $show_past && $r['is_past'] ) ? ' hidden' : ''; ?>>
+					<div id="g5d-drasi-<?php echo (int) $e['id']; ?>" class="<?php echo esc_attr( $cls ); ?>" data-grades="<?php echo esc_attr( $r['letters'] ); ?>" data-past="<?php echo $r['is_past'] ? '1' : '0'; ?>" data-day="<?php echo esc_attr( $r['day_key'] ); ?>"<?php echo ( ! $show_past && $r['is_past'] ) ? ' hidden' : ''; ?>>
 						<div class="g5d-date">
 							<span class="g5d-wd"><?php echo esc_html( $r['wd'] ); ?></span>
 							<span class="g5d-day"><?php echo esc_html( $r['day'] ); ?></span>

@@ -290,3 +290,7 @@
 	.g5d-time { font-size: 13px; padding-top: 0; color: #475569; }
 	.g5d-title { font-size: 16px; }
 }
+
+/* Δράση που άνοιξε από τη λωρίδα της αρχικής σελίδας */
+@keyframes g5d-target { 0%, 60% { background-color: #fef3c7; } 100% { background-color: transparent; } }
+.g5d-row.is-target { animation: g5d-target 3s ease-out; }
