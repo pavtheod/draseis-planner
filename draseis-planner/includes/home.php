@@ -163,7 +163,7 @@ function g5d_home_html( array $events, DateTimeZone $tz, $url, $mode = 'upcoming
 			</div>
 		<?php endforeach; ?>
 		<?php if ( '' !== $url ) : ?>
-			<a class="g5d-home-all" href="<?php echo esc_url( $url ); ?>">Όλο το πρόγραμμα δράσεων</a>
+			<div class="g5d-home-foot"><a class="g5d-home-all" href="<?php echo esc_url( $url ); ?>">Πρόγραμμα δράσεων →</a></div>
 		<?php endif; ?>
 	</div>
 	<?php
