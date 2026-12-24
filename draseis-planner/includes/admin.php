@@ -395,6 +395,10 @@ function g5d_on_activate() {
 	if ( ! is_array( $saved ) ) {
 		// Καμία ρύθμιση: «classes» κενό, ώστε να μη θεωρηθεί παλιά εγκατάσταση (βλ. g5d_settings()).
 		g5d_save_settings_raw( array( 'code' => g5d_generate_code(), 'code_ver' => 1, 'classes' => '' ) );
+		// Νέα εγκατάσταση (1.5.19): τα ονόματα των εκπαιδευτικών δεν δημοσιεύονται, εκτός αν το επιλέξει το σχολείο.
+		if ( null === get_option( 'g5d_layout', null ) && null === get_option( 'g5d_show', null ) ) {
+			update_option( 'g5d_layout', array_merge( g5d_layout(), array( 'teachers' => 'hide', 'companions' => 'hide', 'companions_alt' => 'hide' ) ) );
+		}
 	} elseif ( '' === (string) ( isset( $saved['code'] ) ? $saved['code'] : '' ) ) {
 		// Υπάρχουσες ρυθμίσεις χωρίς κωδικό (π.χ. επανενεργοποίηση): συμπληρώνεται μόνο ο κωδικός.
 		$saved['code']     = g5d_generate_code();

@@ -268,10 +268,11 @@ function g5d_decision_page() {
 	$token = isset( $_GET['t'] ) ? (string) wp_unslash( $_GET['t'] ) : ''; // phpcs:ignore
 	$do    = isset( $_GET['do'] ) ? sanitize_key( wp_unslash( $_GET['do'] ) ) : ''; // phpcs:ignore
 	$post  = $id ? get_post( $id ) : null;
-	if ( ! $post || G5D_CPT !== $post->post_type ) {
-		g5d_render_page( 'Η αίτηση δεν βρέθηκε', '<p>Ελέγξτε τον σύνδεσμο.</p>' );
+	$d     = $post && G5D_CPT === $post->post_type ? g5d_request_data( $id ) : array();
+	// Χωρίς τον σωστό μυστικό κωδικό δεν φαίνεται ούτε αν υπάρχει η αίτηση ούτε αν έχει αποφασιστεί (1.5.19).
+	if ( empty( $d['token_hash'] ) || ! hash_equals( (string) $d['token_hash'], hash( 'sha256', $token ) ) ) {
+		g5d_render_page( 'Ο σύνδεσμος δεν ισχύει', '<p>Ο σύνδεσμος έχει λήξει ή έχει ήδη χρησιμοποιηθεί.</p>' );
 	}
-	$d = g5d_request_data( $id );
 	if ( 'pending' !== $d['status'] ) {
 		$words = array( 'approved' => 'εγκριθεί', 'rejected' => 'απορριφθεί', 'cancelled' => 'ακυρωθεί' );
 		$word  = isset( $words[ $d['status'] ] ) ? $words[ $d['status'] ] : 'αποφασιστεί';
@@ -308,7 +309,7 @@ function g5d_decide_action() {
 	$note  = isset( $_POST['note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['note'] ) ) : ''; // phpcs:ignore
 	$post  = $id ? get_post( $id ) : null;
 	if ( ! $post || G5D_CPT !== $post->post_type || ! in_array( $do, array( 'approve', 'reject' ), true ) ) {
-		g5d_render_page( 'Άκυρη ενέργεια', '<p>Ο σύνδεσμος δεν είναι πλήρης.</p>' );
+		g5d_render_page( 'Ο σύνδεσμος δεν ισχύει', '<p>Ο σύνδεσμος έχει λήξει ή έχει ήδη χρησιμοποιηθεί.</p>' );
 	}
 	$d = g5d_request_data( $id );
 	if ( 'pending' !== $d['status'] || ! g5d_token_ok( $d, $token, time() ) ) {
@@ -508,7 +509,7 @@ function g5d_form_shortcode( $atts ) {
 	echo '</div><div class="g5d-sec">';
 	echo '<h3 class="g5d-sec-title">Περιγραφή</h3>';
 	echo '<label>Σύντομη περιγραφή <span class="g5d-req">*</span><textarea name="description" rows="4" minlength="20" maxlength="400" required></textarea>';
-	echo '<span class="g5d-hint" id="g5d-desc-count" aria-live="polite">0 / 400 χαρακτήρες (ελάχιστο 20)</span></label>';
+	echo '<span class="g5d-hint" id="g5d-desc-count" aria-live="polite">0 / 400 χαρακτήρες (ελάχιστο 20)</span><span class="g5d-hint">Μη γράφετε ονόματα ή στοιχεία μαθητών.</span></label>';
 	echo '<script>(function(){var t=document.querySelector(".g5d-proposal textarea[name=description]"),c=document.getElementById("g5d-desc-count");if(!t||!c)return;function u(){var n=t.value.length;c.textContent=n+" / 400 χαρακτήρες (ελάχιστο 20)";}t.addEventListener("input",u);u();})();</script>';
 	echo '<label>Υλικά<textarea name="materials" rows="1" class="g5d-one" maxlength="' . (int) g5d_field_max()['materials'] . '"></textarea></label>';
 	echo '</div>';

@@ -32,6 +32,16 @@ function g5d_register_cpt() {
 			'menu_icon'       => 'dashicons-calendar-alt',
 			'supports'        => array( 'title' ),
 			'capability_type' => 'post',
+			// Μόνο όσοι διαχειρίζονται και τα περιεχόμενα των άλλων (Administrator, Editor). Οι Author και Contributor
+			// δεν βλέπουν το μενού και δεν μπορούν να φτιάξουν εγγραφή χωρίς έγκριση (1.5.19).
+			'capabilities'    => array(
+				'edit_posts'             => 'edit_others_posts',
+				'create_posts'           => 'edit_others_posts',
+				'publish_posts'          => 'edit_others_posts',
+				'edit_published_posts'   => 'edit_others_posts',
+				'delete_posts'           => 'delete_others_posts',
+				'delete_published_posts' => 'delete_others_posts',
+			),
 			'map_meta_cap'    => true,
 		)
 	);
