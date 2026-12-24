@@ -294,7 +294,7 @@ function g5d_gcal_admin_notice() {
 		return;
 	}
 	$url = admin_url( 'admin.php?page=g5d&tab=settings' );
-	echo '<div class="notice notice-warning"><p>' . esc_html( count( $ids ) ) . ' δράσεις δεν έχουν καταχωρηθεί στο Google Calendar. ' .
+	echo '<div class="notice notice-warning"><p>' . esc_html( count( $ids ) ) . ' δράσεις δεν έχουν καταχωριστεί στο Google Calendar. ' .
 		'<a href="' . esc_url( $url ) . '">Επανάληψη συγχρονισμού</a>.</p></div>';
 }
 add_action( 'admin_notices', 'g5d_gcal_admin_notice' );

@@ -173,9 +173,9 @@ function g5d_field_labels() {
 		'group_name'  => 'Ομάδα',
 		'subject'     => 'Μάθημα / άξονας',
 		'students'    => 'Αριθμός μαθητών',
-		'teachers'    => 'Υπεύθυνοι εκπ/κοί',
-		'companions'  => 'Συνοδοί εκπ/κοί',
-		'companions_alt' => 'Αναπληρωτές συνοδοί εκπ/κοί',
+		'teachers'    => 'Υπεύθυνοι εκπαιδευτικοί',
+		'companions'  => 'Συνοδοί εκπαιδευτικοί',
+		'companions_alt' => 'Αναπληρωτές συνοδοί εκπαιδευτικοί',
 		'description' => 'Περιγραφή',
 		'materials'   => 'Υλικά',
 	);

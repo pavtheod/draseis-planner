@@ -240,14 +240,14 @@ function g5d_send_request_mail( $id, array $c, $token ) {
 	$reject  = add_query_arg( 'do', 'reject', $base );
 	$btn     = 'display:inline-block;padding:12px 22px;border-radius:8px;color:#fff;text-decoration:none;font-weight:600;margin-right:10px;';
 	$html    = '<div style="font-family:Arial,sans-serif;color:#1e293b">'
-		. '<p>Νέα πρόταση δράσης από εκπαιδευτικό.</p>'
+		. '<p>Νέα αίτηση δράσης από εκπαιδευτικό.</p>'
 		. g5d_rows_html( $c )
 		. '<p style="margin-top:24px">'
 		. '<a href="' . esc_url( $approve ) . '" style="' . $btn . 'background:#15803d">Έγκριση</a>'
 		. '<a href="' . esc_url( $reject ) . '" style="' . $btn . 'background:#b91c1c">Απόρριψη</a></p>'
-		. '<p style="font-size:13px;color:#64748b">Τα κουμπιά ανοίγουν σελίδα επιβεβαίωσης. Ο σύνδεσμος ισχύει 14 μέρες και μόνο μία φορά.</p>'
+		. '<p style="font-size:13px;color:#64748b">Τα κουμπιά ανοίγουν σελίδα επιβεβαίωσης. Τα κουμπιά ισχύουν για 14 ημέρες και για μία μόνο απόφαση.</p>'
 		. '</div>';
-	return wp_mail( g5d_notify_email(), 'Νέα πρόταση δράσης: ' . $c['title'], $html, array( 'Content-Type: text/html; charset=UTF-8' ) );
+	return wp_mail( g5d_notify_email(), 'Νέα αίτηση δράσης: ' . $c['title'], $html, array( 'Content-Type: text/html; charset=UTF-8' ) );
 }
 
 /** Απλή σελίδα για την επιβεβαίωση. Το $html είναι ήδη ασφαλές. */
@@ -275,7 +275,7 @@ function g5d_decision_page() {
 	if ( 'pending' !== $d['status'] ) {
 		$words = array( 'approved' => 'εγκριθεί', 'rejected' => 'απορριφθεί', 'cancelled' => 'ακυρωθεί' );
 		$word  = isset( $words[ $d['status'] ] ) ? $words[ $d['status'] ] : 'αποφασιστεί';
-		g5d_render_page( 'Η πρόταση έχει ήδη ' . $word, '<p>Δεν χρειάζεται άλλη ενέργεια.</p>' );
+		g5d_render_page( 'Η αίτηση έχει ήδη ' . $word, '<p>Δεν χρειάζεται άλλη ενέργεια.</p>' );
 	}
 	if ( ! g5d_token_ok( $d, $token, time() ) ) {
 		g5d_render_page( 'Ο σύνδεσμος δεν ισχύει', '<p>Ο σύνδεσμος έχει λήξει ή έχει ήδη χρησιμοποιηθεί.</p>' );
@@ -322,7 +322,7 @@ function g5d_decide_action() {
 			update_post_meta( $id, 'g5d_token_used', 1 );
 			update_post_meta( $id, 'g5d_decided_at', time() );
 			update_post_meta( $id, 'g5d_decision_note', 'Σύγκρουση με διαγώνισμα: ' . g5d_conflict_text( $conflicts ) );
-			g5d_render_page( 'Η δράση δεν εγκρίθηκε', '<p>Υπάρχει διαγώνισμα την ίδια ημέρα: ' . esc_html( g5d_conflict_text( $conflicts ) ) . '. Η αίτηση σημειώθηκε ως απορριφθείσα, πρέπει να υποβληθεί νέα πρόταση με άλλη ημερομηνία.</p>' );
+			g5d_render_page( 'Η δράση δεν εγκρίθηκε', '<p>Υπάρχει διαγώνισμα την ίδια ημέρα: ' . esc_html( g5d_conflict_text( $conflicts ) ) . '. Η αίτηση σημειώθηκε ως απορριφθείσα, πρέπει να υποβληθεί νέα αίτηση με άλλη ημερομηνία.</p>' );
 		}
 	}
 	update_post_meta( $id, 'g5d_status', 'approve' === $do ? 'approved' : 'rejected' );
@@ -355,7 +355,7 @@ function g5d_deadline_for( $from, $n, array $hol ) {
 /** Υποβολή της φόρμας από εκπαιδευτικό με πρόσβαση. */
 function g5d_submit_action() {
 	if ( ! g5d_has_access() ) {
-		wp_die( 'Χρειάζεται σύνδεση για να υποβάλετε πρόταση.' );
+		wp_die( 'Χρειάζεται σύνδεση για να υποβάλετε αίτηση.' );
 	}
 	check_admin_referer( 'g5d_submit' );
 	if ( '' === g5d_notify_email() ) {
@@ -423,7 +423,7 @@ function g5d_form_shortcode( $atts ) {
 	ob_start();
 	echo '<div class="g5d g5d-form">';
 	if ( 'sent' === $flag ) {
-		echo '<p class="g5d-notice g5d-notice-ok">Η πρόταση στάλθηκε στη διεύθυνση του σχολείου.</p>';
+		echo '<p class="g5d-notice g5d-notice-ok">Η αίτησή σας καταχωρίστηκε. Μόλις εγκριθεί, η δράση θα εμφανιστεί στο πρόγραμμα δράσεων.</p>';
 		// Δράση εντός σχολείου σε ημέρα με διαγώνισμα: η πρόταση στάλθηκε, με ειδοποίηση.
 		$ck   = isset( $_GET['g5d_conf'] ) ? preg_replace( '/[^A-Za-z0-9]/', '', (string) wp_unslash( $_GET['g5d_conf'] ) ) : ''; // phpcs:ignore
 		$conf = '' !== $ck ? (string) get_transient( 'g5d_conf_' . $ck ) : '';
@@ -431,11 +431,11 @@ function g5d_form_shortcode( $atts ) {
 			echo '<p class="g5d-notice">Προσοχή: την ίδια ημέρα υπάρχει διαγώνισμα: ' . esc_html( $conf ) . '.</p>';
 		}
 	} elseif ( 'error' === $flag ) {
-		echo '<p class="g5d-notice">Η πρόταση δεν αποθηκεύτηκε. Δοκιμάστε ξανά.</p>';
+		echo '<p class="g5d-notice">Η αίτηση δεν αποθηκεύτηκε. Δοκιμάστε ξανά.</p>';
 	} elseif ( 'conflict' === $flag ) {
 		$ck   = isset( $_GET['g5d_conf'] ) ? preg_replace( '/[^A-Za-z0-9]/', '', (string) wp_unslash( $_GET['g5d_conf'] ) ) : ''; // phpcs:ignore
 		$conf = '' !== $ck ? (string) get_transient( 'g5d_conf_' . $ck ) : '';
-		echo '<p class="g5d-notice">Δεν μπορεί να υποβληθεί η πρόταση, γιατί υπάρχει διαγώνισμα' . ( '' !== $conf ? ': ' . esc_html( $conf ) : '' ) . '. Επιλέξτε άλλη ημερομηνία ή τμήματα.</p>';
+		echo '<p class="g5d-notice">Δεν μπορεί να υποβληθεί η αίτηση, γιατί υπάρχει διαγώνισμα' . ( '' !== $conf ? ': ' . esc_html( $conf ) : '' ) . '. Επιλέξτε άλλη ημερομηνία ή τμήματα.</p>';
 	} elseif ( 'invalid' === $flag ) {
 		$names = array();
 		foreach ( $errs as $e ) {
@@ -443,7 +443,7 @@ function g5d_form_shortcode( $atts ) {
 		}
 		echo '<p class="g5d-notice">Συμπληρώστε σωστά: ' . esc_html( implode( ', ', $names ) ) . '.</p>';
 	} elseif ( 'late' === $flag ) {
-		echo '<p class="g5d-notice">Η προθεσμία υποβολής έχει περάσει.</p>';
+		echo '<p class="g5d-notice">Η προθεσμία για αυτή την ημερομηνία έχει περάσει. Επιλέξτε μεταγενέστερη ημερομηνία.</p>';
 	}
 
 	if ( '' === g5d_notify_email() ) {
@@ -454,7 +454,7 @@ function g5d_form_shortcode( $atts ) {
 	echo '<div class="g5d-notes">';
 	$lead = (int) g5d_settings()['lead_days'];
 	if ( $lead > 0 ) {
-		echo '<p class="g5d-deadline">Προθεσμία υποβολής τουλάχιστον <strong>' . $lead . ' ' . ( 1 === $lead ? 'εργάσιμη ημέρα' : 'εργάσιμες ημέρες' ) . '</strong> πριν τη δράση.</p>';
+		echo '<p class="g5d-deadline">Υποβάλετε την αίτηση τουλάχιστον <strong>' . $lead . ' ' . ( 1 === $lead ? 'εργάσιμη ημέρα' : 'εργάσιμες ημέρες' ) . '</strong> πριν τη δράση.</p>';
 	}
 	$prog = g5d_pages_with_shortcode( array( 'draseis_planner' ) );
 	if ( $prog ) {
@@ -498,9 +498,9 @@ function g5d_form_shortcode( $atts ) {
 	echo '<h3 class="g5d-sec-title">Συμμετέχοντες</h3>';
 	echo '<label>Μάθημα / θεματικός άξονας <span class="g5d-req">*</span><input type="text" name="subject" maxlength="' . (int) g5d_field_max()['subject'] . '" required></label>';
 	echo '<label>Αριθμός μαθητών <span class="g5d-req">*</span><input type="number" name="students" min="1" required></label>';
-	echo '<label>Υπεύθυνοι εκπ/κοί <span class="g5d-req">*</span><input type="text" name="teachers" maxlength="' . (int) g5d_field_max()['teachers'] . '" required></label>';
-	echo '<label>Συνοδοί εκπ/κοί <span class="g5d-req">*</span><input type="text" name="companions" maxlength="' . (int) g5d_field_max()['companions'] . '" placeholder="Αν δεν υπάρχουν, γράψτε «Κανένας»" required></label>';
-	echo '<label>Αναπληρωτές συνοδοί εκπ/κοί<input type="text" name="companions_alt" maxlength="' . (int) g5d_field_max()['companions_alt'] . '"></label>';
+	echo '<label>Υπεύθυνοι εκπαιδευτικοί <span class="g5d-req">*</span><input type="text" name="teachers" maxlength="' . (int) g5d_field_max()['teachers'] . '" required></label>';
+	echo '<label>Συνοδοί εκπαιδευτικοί <span class="g5d-req">*</span><input type="text" name="companions" maxlength="' . (int) g5d_field_max()['companions'] . '" placeholder="Αν δεν υπάρχουν, γράψτε «Κανένας»" required></label>';
+	echo '<label>Αναπληρωτές συνοδοί εκπαιδευτικοί<input type="text" name="companions_alt" maxlength="' . (int) g5d_field_max()['companions_alt'] . '"></label>';
 	echo '<label>Μέσα μεταφοράς <span class="g5d-req">*</span><input type="text" name="transport" maxlength="' . (int) g5d_field_max()['transport'] . '" placeholder="π.χ. λεωφορείο, με τα πόδια" required></label>';
 	// Στη δράση εντός σχολείου κρύβονται (και παύουν να είναι υποχρεωτικά) οι συνοδοί και τα μέσα μεταφοράς.
 	// Χωρίς το σύμβολο «και» (ampersand): τα θέματα μπλοκ το μετατρέπουν και χαλάει το script.

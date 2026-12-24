@@ -219,5 +219,5 @@ function g5d_notice_line( $who, $title, $time_from, $time_to ) {
 	if ( '' !== $time_from ) {
 		return $line . ', από ' . $time_from . '.';
 	}
-	return $line . ' (δεν έχει δηλωθεί ώρα· ελέγξτε με τον υπεύθυνο της δράσης).';
+	return $line . ' (δεν έχει δηλωθεί ώρα, ελέγξτε με τον υπεύθυνο της δράσης).';
 }

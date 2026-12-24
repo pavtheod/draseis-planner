@@ -241,14 +241,14 @@ function g5d_gate_shortcode( $atts ) {
 	$messages = array(
 		'bad'    => 'Ο κωδικός δεν είναι σωστός.',
 		'locked' => 'Πολλές λανθασμένες προσπάθειες. Δοκιμάστε ξανά σε 15 λεπτά.',
-		'nocode' => 'Ο κωδικός πρόσβασης δεν έχει οριστεί ακόμη.',
+		'nocode' => 'Ο κωδικός εκπαιδευτικών δεν έχει οριστεί ακόμη.',
 	);
 	$messages += array(
-		'sso_only'   => 'Η είσοδος γίνεται μόνο με τον λογαριασμό ΠΣΔ.',
+		'sso_only'   => 'Η είσοδος γίνεται μόνο με τον λογαριασμό σας στο sch.gr.',
 		'sso_role'   => 'Ο λογαριασμός σας δεν έχει ρόλο εκπαιδευτικού.',
 		'sso_unit'   => 'Ο λογαριασμός σας δεν ανήκει στη σχολική μονάδα.',
-		'sso_nounit' => 'Η είσοδος με ΠΣΔ δεν έχει ρυθμιστεί ακόμη.',
-		'sso_server' => 'Η σύνδεση με το ΠΣΔ δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκιμάστε ξανά αργότερα.',
+		'sso_nounit' => 'Η είσοδος με sch.gr δεν έχει ρυθμιστεί ακόμη.',
+		'sso_server' => 'Η σύνδεση με το sch.gr δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκιμάστε ξανά αργότερα.',
 	);
 	$sso = 'sso' === g5d_settings()['access'];
 	$msg = isset( $messages[ $flag ] ) ? $messages[ $flag ] : '';
@@ -269,7 +269,7 @@ function g5d_gate_shortcode( $atts ) {
 			echo '<p class="g5d-notice">' . esc_html( $msg ) . '</p>';
 		}
 		if ( $sso ) {
-				echo '<p class="g5d-cta"><a class="g5d-btn" href="' . esc_url( add_query_arg( 'g5d_sso', '1' ) ) . '">Είσοδος με λογαριασμό ΠΣΔ</a></p>';
+				echo '<p class="g5d-cta"><a class="g5d-btn" href="' . esc_url( add_query_arg( 'g5d_sso', '1' ) ) . '">Είσοδος με λογαριασμό sch.gr</a></p>';
 				// Μετά την επιστροφή από το ΠΣΔ, το διακριτικό έρχεται στο fragment· το στέλνουμε για να μπει cookie σε αυτόν τον host.
 				echo '<form id="g5d-sso-session" method="post" action="' . $action . '" hidden>';
 				echo '<input type="hidden" name="action" value="g5d_sso_session">';
@@ -284,7 +284,7 @@ function g5d_gate_shortcode( $atts ) {
 		echo '<form method="post" action="' . $action . '" class="g5d-gate-form">';
 		echo '<input type="hidden" name="action" value="g5d_login">';
 		wp_nonce_field( 'g5d_login' );
-		echo '<label for="g5d_code_input">Κωδικός πρόσβασης</label> ';
+		echo '<label for="g5d_code_input">Κωδικός εκπαιδευτικών</label> ';
 		echo '<input type="password" id="g5d_code_input" name="g5d_code" autocomplete="current-password" required> ';
 		echo '<button type="submit" class="g5d-filter">Είσοδος</button>';
 		echo '</form>';

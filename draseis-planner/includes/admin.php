@@ -146,7 +146,7 @@ add_action(
 			} elseif ( ! empty( $list ) ) {
 				$parts[] = implode( ', ', $list );
 			}
-			echo esc_html( $parts ? implode( ' · ', $parts ) : '—' );
+			echo esc_html( $parts ? implode( ', ', $parts ) : '—' );
 			return;
 		}
 		if ( 'g5d_status' !== $col ) {
@@ -280,7 +280,7 @@ function g5d_admin_create_page() {
 	$which = isset( $_POST['which'] ) && 'form' === $_POST['which'] ? 'form' : 'program'; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 	check_admin_referer( 'g5d_create_page_' . $which );
 	$def = 'form' === $which
-		? array( 'title' => 'Πρόταση Δράσης', 'slug' => 'draseis-form', 'code' => '[draseis_form]' )
+		? array( 'title' => 'Αίτηση Δράσης', 'slug' => 'draseis-form', 'code' => '[draseis_form]' )
 		: array( 'title' => 'Πρόγραμμα Δράσεων', 'slug' => 'draseis-planner', 'code' => '[draseis_planner]' );
 	$id = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->prepare(
@@ -329,7 +329,7 @@ function g5d_link_compare_html( array $own, array $ex ) {
 	sort( $a );
 	sort( $b );
 	if ( $a === $b && $own ) {
-		return '<p style="margin:4px 0">Τα τμήματα είναι ίδια και στα δύο plugins.</p>';
+		return '<p style="margin:4px 0">Τα τμήματα είναι ίδια και στα δύο πρόσθετα.</p>';
 	}
 	return '<p style="margin:4px 0">Τμήματα Draseis Planner: ' . esc_html( $own ? implode( ', ', $own ) : '(κανένα)' ) . '<br>'
 		. 'Τμήματα Exams Planner: ' . esc_html( $ex ? implode( ', ', $ex ) : '(κανένα)' ) . '</p>'
@@ -348,10 +348,10 @@ function g5d_link_notice() {
 			. wp_nonce_field( 'g5d_link', '_wpnonce', true, false )
 			. '<button type="submit" class="button' . ( $primary ? ' button-primary' : '' ) . '">' . esc_html( $label ) . '</button></form>';
 	};
-	echo '<div class="notice notice-warning"><p><strong>Draseis Planner:</strong> βρέθηκε το Exams Planner (πρόγραμμα διαγωνισμάτων). Θέλετε να συνδεθούν τα δύο plugins;</p>'
+	echo '<div class="notice notice-warning"><p><strong>Draseis Planner:</strong> βρέθηκε το Exams Planner (πρόγραμμα διαγωνισμάτων). Θέλετε να συνδεθούν τα δύο πρόσθετα;</p>'
 		. g5d_link_compare_html( $own, g5d_exams_classes() ) // phpcs:ignore WordPress.Security.EscapeOutput
 		. '<p>' . $btn( 'yes', 'Ναι, να συνδεθούν', true ) . $btn( 'no', 'Όχι, ανεξάρτητα', false ) // phpcs:ignore WordPress.Security.EscapeOutput
-		. ' <span style="color:#646970">Μπορείτε να το αλλάξετε αργότερα από τις Ρυθμίσεις του Draseis Planner.</span></p></div>';
+		. ' <span style="color:#3c434a">Μπορείτε να το αλλάξετε αργότερα από τις Ρυθμίσεις του Draseis Planner.</span></p></div>';
 }
 add_action( 'admin_notices', 'g5d_link_notice' );
 
@@ -461,8 +461,8 @@ function g5d_admin_page() {
 function g5d_admin_tab_backup() {
 	echo '<div style="max-width:720px;margin-top:20px">';
 	echo '<h2 style="margin-top:0">Αντίγραφο ασφαλείας</h2>';
-	echo '<p>Κατεβάστε τις εγκεκριμένες δράσεις σε αρχείο CSV για να κρατήσετε ένα αντίγραφο ασφαλείας.</p>';
-	echo '<p><a class="button button-primary" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=g5d_export_csv' ), 'g5d_export_csv' ) ) . '">Εξαγωγή εγκεκριμένων (CSV)</a></p>';
+	echo '<p style="font-size:14px">Κατεβάστε τις εγκεκριμένες δράσεις σε αρχείο που ανοίγει με το Excel.</p>';
+	echo '<p><a class="button button-primary" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=g5d_export_csv' ), 'g5d_export_csv' ) ) . '">Λήψη εγκεκριμένων δράσεων</a></p>';
 	echo '</div>';
 }
 
@@ -472,11 +472,14 @@ function g5d_admin_tab_display() {
 	?>
 	<style>
 		.g5d-display { max-width: 1100px; }
+		/* Πιο σκούρα και λίγο μεγαλύτερα γράμματα από του WordPress (13px, #646970), για ευκολότερη ανάγνωση. */
+		.g5d-display, .g5d-display p, .g5d-display li, .g5d-display .description { font-size: 14px; }
+		.g5d-display .description { color: #3c434a; }
 		.g5d-display .g5d-card { background: #fff; border: 1px solid #c3c4c7; margin: 0 0 20px; }
 		.g5d-display .g5d-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 12px 20px; border-bottom: 1px solid #dcdcde; }
 		.g5d-display .g5d-num { width: 26px; height: 26px; border-radius: 50%; background: #2271b1; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; flex-shrink: 0; }
 		.g5d-display .g5d-card-title { margin: 0; padding: 0; font-size: 16px; font-weight: 600; }
-		.g5d-display .g5d-card-sub { color: #646970; font-size: 13px; }
+		.g5d-display .g5d-card-sub { color: #3c434a; font-size: 14px; }
 		.g5d-display .g5d-row { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; padding: 16px 20px; border-bottom: 1px solid #f0f0f1; }
 		.g5d-display .g5d-row:last-child { border-bottom: 0; }
 		.g5d-display .g5d-lbl { font-weight: 600; padding-top: 1px; }
@@ -489,7 +492,7 @@ function g5d_admin_tab_display() {
 		@media (max-width: 782px) { .g5d-display .g5d-lay { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 		@media (max-width: 782px) { .g5d-display .g5d-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
 	</style>
-	<p>Τι βλέπουν οι επισκέπτες στη σελίδα του προγράμματος και στην αρχική σελίδα. Οι αλλαγές ισχύουν αμέσως.</p>
+	<p style="font-size:14px">Τι βλέπουν οι επισκέπτες στη σελίδα του προγράμματος και στην αρχική σελίδα. Οι αλλαγές ισχύουν αμέσως.</p>
 	<form method="post" action="options.php" class="g5d-display">
 		<?php settings_fields( 'g5d_show_group' ); ?>
 		<section class="g5d-card">
@@ -497,7 +500,7 @@ function g5d_admin_tab_display() {
 			<div class="g5d-row">
 				<div class="g5d-lbl">Παλαιότερες δράσεις</div>
 				<div>
-					<label><input type="checkbox" name="g5d_show_past" value="1" <?php checked( g5d_show_past_default() ); ?>> Να εμφανίζονται από την αρχή</label>
+					<label><input type="checkbox" name="g5d_show_past" value="1" <?php checked( g5d_show_past_default() ); ?>> Να εμφανίζονται μόλις ανοίγει η σελίδα</label>
 					<p class="description">Αν δεν είναι επιλεγμένο, ο πίνακας δείχνει μόνο τις επερχόμενες δράσεις. Ο επισκέπτης μπορεί πάντα να αλλάξει την προβολή με το κουμπί πάνω από τον πίνακα.</p>
 					<p class="description">Για προχωρημένους: αν σε μια συγκεκριμένη σελίδα θέλετε διαφορετική ρύθμιση, γράψτε στο shortcode <code>[draseis_planner past="show"]</code> για να εμφανίζονται ή <code>[draseis_planner past="hide"]</code> για να κρύβονται οι παλαιότερες δράσεις.</p>
 				</div>
@@ -539,19 +542,29 @@ function g5d_admin_tab_display() {
 							<?php endforeach; ?>
 						<?php endforeach; ?>
 					</div>
-					<p class="description">Ορατό: εμφανίζεται κάτω από τον τίτλο.<br>Περισσότερα: εμφανίζεται με το κουμπί «Περισσότερα». Αν δεν υπάρχει κανένα στοιχείο, το κουμπί δεν εμφανίζεται.<br>Δεν εμφανίζεται: το στοιχείο δεν εμφανίζεται δημόσια.</p>
+					<p class="description">Ορατό: εμφανίζεται κάτω από τον τίτλο.<br>Περισσότερα: εμφανίζεται με το κουμπί «Περισσότερα».<br>Δεν εμφανίζεται: το στοιχείο δεν εμφανίζεται δημόσια.</p>
 					<p class="description" style="margin-top:10px">Μετά την «Αποθήκευση», κάθε στοιχείο τοποθετείται στην ομάδα που επιλέξατε.</p>
+					<p class="description">Ισχύει για τη σελίδα του προγράμματος και για την αρχική σελίδα.</p>
 				</div>
 			</div>
 		</section>
 		<section class="g5d-card">
-			<div class="g5d-card-head"><span class="g5d-num">3</span><h2 class="g5d-card-title">Λωρίδα στην αρχική σελίδα</h2></div>
+			<div class="g5d-card-head"><span class="g5d-num">3</span><h2 class="g5d-card-title">Δράσεις στην αρχική σελίδα</h2></div>
 			<div class="g5d-row">
-				<div class="g5d-lbl">Επόμενες δράσεις</div>
+				<div class="g5d-lbl">Εμφάνιση</div>
 				<div>
-					<label><input type="checkbox" name="g5d_home" value="1" <?php checked( g5d_home_enabled() ); ?>> Να εμφανίζονται στην αρχική σελίδα</label>
-					<p class="description">Οι εγκεκριμένες δράσεις των επόμενων <?php echo (int) G5D_HOME_DAYS; ?> ημερών, έως <?php echo (int) G5D_HOME_MAX; ?>, με τίτλο και την αρχή της περιγραφής. Με κλικ ανοίγει η δράση στη σελίδα του προγράμματος. Αν δεν υπάρχει δράση στις επόμενες <?php echo (int) G5D_HOME_DAYS; ?> ημέρες, εμφανίζεται η επόμενη. Αν δεν υπάρχει καμία επόμενη, εμφανίζονται οι πιο πρόσφατες που έγιναν.</p>
-					<p class="description">Η περιγραφή και τα τμήματα εμφανίζονται μόνο αν δεν έχουν οριστεί «Δεν εμφανίζεται» στην ενότητα 2.</p>
+					<label><input type="checkbox" name="g5d_home" value="1" <?php checked( g5d_home_enabled() ); ?>> Να εμφανίζονται δράσεις στην αρχική σελίδα</label>
+				</div>
+			</div>
+			<div class="g5d-row">
+				<div class="g5d-lbl">Τι εμφανίζεται</div>
+				<div>
+					<ol style="margin:0 0 0 1.4em">
+						<li>Οι δράσεις των επόμενων <?php echo (int) G5D_HOME_DAYS; ?> ημερών, έως <?php echo (int) G5D_HOME_MAX; ?>.</li>
+						<li>Αν δεν υπάρχει καμία, η επόμενη δράση.</li>
+						<li>Αν δεν υπάρχει ούτε αυτή, οι πιο πρόσφατες που έγιναν.</li>
+					</ol>
+					<p class="description">Κάθε δράση δείχνει ημερομηνία, τίτλο και την αρχή της περιγραφής. Με κλικ ανοίγει στη σελίδα του προγράμματος.</p>
 				</div>
 			</div>
 			<div class="g5d-row">
@@ -559,9 +572,9 @@ function g5d_admin_tab_display() {
 				<div>
 					<p><label>Πόσες: <input type="number" name="g5d_home_past_max" min="1" max="10" step="1" value="<?php echo (int) g5d_home_past_max(); ?>" class="small-text"></label></p>
 					<p><label>Πόσες ημέρες πίσω: <input type="number" name="g5d_home_past_days" min="1" max="3650" step="1" value="<?php echo (int) g5d_home_past_days(); ?>" class="small-text"></label></p>
-					<p class="description">Εμφανίζονται μόνο όταν δεν υπάρχει καμία επόμενη δράση, η πιο πρόσφατη πρώτη. Για παράδειγμα, 365 ημέρες για έναν χρόνο. Οι δράσεις προηγούμενης σχολικής χρονιάς δείχνουν και το έτος, και ο σύνδεσμός τους ανοίγει τη σελίδα του προγράμματος, που δείχνει μόνο την τρέχουσα χρονιά.</p>
+					<p class="description">Η πιο πρόσφατη εμφανίζεται πρώτη. Για έναν χρόνο, γράψτε 365.</p>
 					<?php if ( g5d_home_enabled() && '' === g5d_program_url() ) : ?>
-						<p class="description" style="color:#b32d2e">Δεν βρέθηκε δημοσιευμένη σελίδα με το shortcode <code>[draseis_planner]</code>. Η λωρίδα εμφανίζεται, αλλά χωρίς σύνδεσμο προς το πρόγραμμα.</p>
+						<p class="description" style="color:#b32d2e">Δεν βρέθηκε δημοσιευμένη σελίδα με το shortcode <code>[draseis_planner]</code>. Οι δράσεις εμφανίζονται, αλλά χωρίς σύνδεσμο προς το πρόγραμμα.</p>
 					<?php endif; ?>
 					<p class="description">Για προχωρημένους: για άλλη θέση, γράψτε το shortcode <code>[draseis_lorida]</code> στη σελίδα που θέλετε.</p>
 				</div>
@@ -640,13 +653,15 @@ function g5d_admin_tab_settings() {
 	?>
 	<style>
 		.g5d-settings, .g5d-info { max-width: 1100px; }
+		.g5d-settings, .g5d-settings p, .g5d-settings li, .g5d-settings .description, .g5d-info { font-size: 14px; }
+		.g5d-settings .description { color: #3c434a; }
 		.g5d-info { background: #fff; border: 1px solid #c3c4c7; padding: 12px 20px; margin: 16px 0; line-height: 1.9; }
-		.g5d-info .g5d-muted { color: #646970; }
+		.g5d-info .g5d-muted { color: #3c434a; }
 		.g5d-card { background: #fff; border: 1px solid #c3c4c7; margin: 0 0 20px; }
 		.g5d-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 12px 20px; border-bottom: 1px solid #dcdcde; }
 		.g5d-num { width: 26px; height: 26px; border-radius: 50%; background: #2271b1; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; flex-shrink: 0; }
 		.g5d-card-title { margin: 0; padding: 0; font-size: 16px; font-weight: 600; }
-		.g5d-card-sub { color: #646970; font-size: 13px; }
+		.g5d-card-sub { color: #3c434a; font-size: 14px; }
 		.g5d-row { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; padding: 16px 20px; border-bottom: 1px solid #f0f0f1; }
 		.g5d-row:last-child { border-bottom: 0; }
 		.g5d-lbl { font-weight: 600; padding-top: 5px; }
@@ -657,7 +672,7 @@ function g5d_admin_tab_settings() {
 		.g5d-sublbl:first-child { margin-top: 0; }
 		.g5d-off { opacity: .5; }
 		.g5d-strength { margin: 6px 0 4px; font-weight: 600; }
-		.g5d-strength.ok { color: #00a32a; }
+		.g5d-strength.ok { color: #007017; }
 		.g5d-strength.bad { color: #d63638; }
 		.g5d-danger { border-left: 4px solid #d63638; padding: 2px 16px; }
 		.g5d-settings details { margin-top: 14px; padding-top: 12px; border-top: 1px solid #dcdcde; }
@@ -681,17 +696,17 @@ function g5d_admin_tab_settings() {
 				<?php if ( ! $pages ) : ?>
 					<li>Πατήστε <strong>Δημιουργία σελίδας προγράμματος</strong>. Ανοίγει η νέα σελίδα «Πρόγραμμα Δράσεων», έτοιμη για δημοσίευση.</li>
 				<?php else : ?>
-					<li>Πατήστε <strong>Δημιουργία σελίδας φόρμας</strong>. Ανοίγει η νέα σελίδα «Πρόταση Δράσης», έτοιμη για δημοσίευση.</li>
+					<li>Πατήστε <strong>Δημιουργία σελίδας φόρμας</strong>. Ανοίγει η νέα σελίδα «Αίτηση Δράσης», έτοιμη για δημοσίευση.</li>
 				<?php endif; ?>
 				<li>Πατήστε <strong>Δημοσίευση</strong> (πάνω δεξιά). Αν εμφανιστεί δεύτερο κουμπί <strong>Δημοσίευση</strong>, πατήστε το κι αυτό.</li>
 				<?php if ( $both ) : ?>
-					<li>Επιστρέψτε στο μενού <strong>Draseis Planner → Ρυθμίσεις</strong> και πατήστε <strong>Δημιουργία σελίδας φόρμας</strong>. Ανοίγει η σελίδα «Πρόταση Δράσης». Πατήστε ξανά <strong>Δημοσίευση</strong>.</li>
+					<li>Επιστρέψτε στο μενού <strong>Draseis Planner → Ρυθμίσεις</strong> και πατήστε <strong>Δημιουργία σελίδας φόρμας</strong>. Ανοίγει η σελίδα «Αίτηση Δράσης». Πατήστε ξανά <strong>Δημοσίευση</strong>.</li>
 				<?php endif; ?>
 			</ol>
 			<?php if ( $both ) : ?>
-				<p style="margin:.2em 0 .4em;color:#646970">Εναλλακτικά, χωρίς τα κουμπιά: Σελίδες → Προσθήκη νέας, γράψτε <code>[draseis_planner]</code> και πατήστε Δημοσίευση. Κάντε το ίδιο σε δεύτερη σελίδα με <code>[draseis_form]</code>.</p>
+				<p style="margin:.2em 0 .4em;color:#3c434a">Εναλλακτικά, χωρίς τα κουμπιά: Σελίδες → Προσθήκη νέας, γράψτε <code>[draseis_planner]</code> και πατήστε Δημοσίευση. Κάντε το ίδιο σε δεύτερη σελίδα με <code>[draseis_form]</code>.</p>
 			<?php else : ?>
-				<p style="margin:.2em 0 .4em;color:#646970">Εναλλακτικά, χωρίς το κουμπί: Σελίδες → Προσθήκη νέας, γράψτε <code><?php echo ! $pages ? '[draseis_planner]' : '[draseis_form]'; ?></code> και πατήστε Δημοσίευση.</p>
+				<p style="margin:.2em 0 .4em;color:#3c434a">Εναλλακτικά, χωρίς το κουμπί: Σελίδες → Προσθήκη νέας, γράψτε <code><?php echo ! $pages ? '[draseis_planner]' : '[draseis_form]'; ?></code> και πατήστε Δημοσίευση.</p>
 			<?php endif; ?>
 		</div>
 	<?php endif; ?>
@@ -742,7 +757,7 @@ function g5d_admin_tab_settings() {
 				<div class="g5d-lbl">Σύνδεση με ΠΣΔ</div>
 				<div>
 					<?php if ( ! g5d_sso_requirements_ok() ) : ?>
-						<p style="color:#b32d2e"><strong>Ο server δεν έχει τις επεκτάσεις PHP curl/dom που χρειάζονται.</strong> Ζητήστε τις από τη φιλοξενία.</p>
+						<p style="color:#b32d2e"><strong>Η σύνδεση με το sch.gr δεν μπορεί να λειτουργήσει ακόμη.</strong> Στείλτε στην εταιρεία που φιλοξενεί την ιστοσελίδα σας το εξής μήνυμα: «Παρακαλώ ενεργοποιήστε τις επεκτάσεις PHP curl και dom.»</p>
 					<?php endif; ?>
 					<fieldset>
 						<span class="g5d-sublbl">Διακομιστής ΠΣΔ</span>
@@ -753,7 +768,7 @@ function g5d_admin_tab_settings() {
 					<input type="url" id="g5d_sso_service" class="large-text code" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[sso_service]" value="<?php echo esc_attr( $s['sso_service'] ); ?>" placeholder="https://example.sch.gr/draseis-planner/">
 					<label class="g5d-sublbl" for="g5d_sso_units">Κωδικός σχολικής μονάδας <span style="font-weight:400">(όπως στο myschool, π.χ. 5001060). Μπορείτε να καταχωρίσετε περισσότερους κωδικούς, χωρισμένους με κόμμα.</span></label>
 					<input type="text" id="g5d_sso_units" class="regular-text" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[sso_units]" value="<?php echo esc_attr( $s['sso_units'] ); ?>">
-					<label class="g5d-sublbl" for="g5d_sso_roles">Ρόλοι που επιτρέπονται <span style="font-weight:400">(τιμές του umdobject)</span></label>
+					<label class="g5d-sublbl" for="g5d_sso_roles">Ρόλοι που επιτρέπονται <span style="font-weight:400">(είναι ήδη συμπληρωμένοι, συνήθως δεν χρειάζεται αλλαγή)</span></label>
 					<input type="text" id="g5d_sso_roles" class="regular-text" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[sso_roles]" value="<?php echo esc_attr( $s['sso_roles'] ); ?>">
 					<details>
 						<summary>Οδηγίες για την αίτηση στο ΠΣΔ</summary>
@@ -769,7 +784,7 @@ function g5d_admin_tab_settings() {
 		</section>
 
 		<section class="g5d-card">
-			<div class="g5d-card-head"><span class="g5d-num">2</span><h2 class="g5d-card-title">Υποβολές</h2><span class="g5d-card-sub">προθεσμία και ειδοποιήσεις</span></div>
+			<div class="g5d-card-head"><span class="g5d-num">2</span><h2 class="g5d-card-title">Υποβολές δράσεων</h2><span class="g5d-card-sub">email, τμήματα και προθεσμία</span></div>
 			<div class="g5d-row">
 				<div class="g5d-lbl"><label for="g5d-notify">Email υποβολών <span style="color:#b42318">(υποχρεωτικό)</span></label></div>
 				<div>
@@ -777,7 +792,7 @@ function g5d_admin_tab_settings() {
 					<?php if ( '' === (string) $s['notify_email'] ) : ?>
 						<p class="description" style="color:#d63638">Συμπληρώστε το email. Όσο λείπει, η φόρμα δεν δέχεται υποβολές.</p>
 					<?php endif; ?>
-					<p class="description">Εδώ αποστέλλονται τα email για τις νέες υποβολές, με τα κουμπιά έγκρισης ή απόρριψης.</p>
+					<p class="description">Εδώ αποστέλλονται τα email για τις νέες αιτήσεις, με τα κουμπιά έγκρισης ή απόρριψης.</p>
 					<p class="description">Για την αποστολή email από την ιστοσελίδα απαιτείται ρύθμιση υπηρεσίας SMTP. Εγκαταστήστε ένα πρόσθετο SMTP (π.χ. Easy WP SMTP ή WP Mail SMTP) και ρυθμίστε το με τον λογαριασμό email του σχολείου.</p>
 				</div>
 			</div>
@@ -802,11 +817,11 @@ function g5d_admin_tab_settings() {
 						<div style="margin-top:12px;padding:10px 12px;background:#f6f7f7;border-left:4px solid <?php echo '' === $link ? '#dba617' : '#c3c4c7'; ?>">
 							<strong>Σύνδεση με το Exams Planner</strong>
 							<?php if ( '' === $link ) : ?>
-								<p style="margin:4px 0 6px">Στο site σας είναι εγκατεστημένο και το Exams Planner (πρόγραμμα διαγωνισμάτων). Επιλέξτε αν θα συνδεθούν τα δύο plugins.</p>
+								<p style="margin:4px 0 6px">Στην ιστοσελίδα σας είναι εγκατεστημένο και το Exams Planner (πρόγραμμα διαγωνισμάτων). Επιλέξτε αν θα συνδεθούν τα δύο πρόσθετα.</p>
 								<?php echo g5d_link_compare_html( $own_cl, $exams_cl ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 							<?php endif; ?>
 							<label style="display:block;margin-top:6px"><input type="radio" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[exams_link]" value="yes" <?php checked( $link, 'yes' ); ?>> <strong>Ναι:</strong> τα τμήματα αντλούνται από το Exams Planner και η φόρμα δεν επιτρέπει την υποβολή δράσης εκτός σχολείου την ημέρα που ένα τμήμα έχει διαγώνισμα. Για τις δράσεις εντός σχολείου εμφανίζεται μόνο ειδοποίηση, στη φόρμα των δράσεων και στη δήλωση διαγωνίσματος.</label>
-							<label style="display:block;margin-top:4px"><input type="radio" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[exams_link]" value="no" <?php checked( $link, 'no' ); ?>> <strong>Όχι:</strong> τα δύο plugins λειτουργούν ανεξάρτητα, με δικά τους τμήματα και χωρίς έλεγχο διαγωνισμάτων.</label>
+							<label style="display:block;margin-top:4px"><input type="radio" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[exams_link]" value="no" <?php checked( $link, 'no' ); ?>> <strong>Όχι:</strong> τα δύο πρόσθετα λειτουργούν ανεξάρτητα, με δικά τους τμήματα και χωρίς έλεγχο διαγωνισμάτων.</label>
 						</div>
 					<?php endif; ?>
 				</div>
@@ -815,13 +830,13 @@ function g5d_admin_tab_settings() {
 				<div class="g5d-lbl"><label for="g5d_form_url">Σελίδα φόρμας</label></div>
 				<div>
 					<input type="url" id="g5d_form_url" class="large-text code" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[form_url]" value="<?php echo esc_attr( $s['form_url'] ); ?>">
-					<p class="description">Η διεύθυνση της σελίδας με τη φόρμα υποβολής. Συμπληρώνεται αυτόματα όταν δημοσιεύετε τη σελίδα. Από αυτήν εμφανίζεται το κουμπί «Είσοδος εκπαιδευτικών» κάτω από το πρόγραμμα. Αφήστε το πεδίο κενό αν δεν θέλετε να φαίνεται το κουμπί (όχι όμως αν η είσοδος γίνεται με ΠΣΔ).</p>
+					<p class="description">Η διεύθυνση της σελίδας με τη φόρμα. Συμπληρώνεται αυτόματα όταν δημοσιεύετε τη σελίδα. Μην την αφήσετε κενή, γιατί από εδώ ανοίγει η φόρμα όταν οι εκπαιδευτικοί πατούν «Είσοδος εκπαιδευτικών».</p>
 				</div>
 			</div>
 			<div class="g5d-row">
 				<div class="g5d-lbl"><label for="g5d_lead_days">Προθεσμία υποβολής</label></div>
 				<div>
-					<input type="number" id="g5d_lead_days" min="0" max="60" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[lead_days]" value="<?php echo (int) $s['lead_days']; ?>" style="width:60px;height:35px;min-height:35px;vertical-align:middle"> εργάσιμες ημέρες πριν τη δράση, χωρίς Σαββατοκύριακα και αργίες. Το 0 σημαίνει χωρίς προθεσμία.
+					<input type="number" id="g5d_lead_days" min="0" max="60" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[lead_days]" value="<?php echo (int) $s['lead_days']; ?>" style="width:60px;height:35px;min-height:35px;vertical-align:middle"> εργάσιμες ημέρες πριν τη δράση, χωρίς Σαββατοκύριακα και αργίες. Γράψτε 0 αν δεν θέλετε προθεσμία.
 				</div>
 			</div>
 		</section>
@@ -833,11 +848,11 @@ function g5d_admin_tab_settings() {
 				<div>
 					<textarea id="g5d-holidays" class="large-text code" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[holidays]" rows="9"><?php echo esc_textarea( $s['holidays'] ); ?></textarea>
 					<?php if ( $bad ) : ?>
-						<p style="color:#b32d2e"><strong>Δεν αναγνωρίστηκαν:</strong> <?php echo esc_html( implode( ' · ', $bad ) ); ?></p>
+						<p style="color:#b32d2e"><strong>Δεν αναγνωρίστηκαν:</strong> <?php echo esc_html( implode( ', ', $bad ) ); ?></p>
 					<?php endif; ?>
 					<label style="display:block;margin:8px 0 4px"><input type="checkbox" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[holidays_auto]" value="1" <?php checked( ! empty( $s['holidays_auto'] ) ); ?>> Αυτόματη ενημέρωση των πανελλαδικών αργιών κάθε σχολική χρονιά</label>
 					<p class="description" style="margin:0 0 8px">Κάθε νέα σχολική χρονιά, το πεδίο συμπληρώνεται αυτόματα με τις αργίες. Μέσα στη χρονιά μπορείτε να το τροποποιήσετε, π.χ. αν μετατεθεί η Πρωτομαγιά. Αφαιρέστε την επιλογή αν θέλετε να το συμπληρώνετε μόνοι σας.</p>
-					<p style="margin:0"><button type="submit" form="g5d-fill-holidays" class="button" onclick="return confirm('Το πεδίο «Πανελλαδικές αργίες» θα αντικατασταθεί με τις αργίες της σχολικής χρονιάς <?php echo (int) $sy . '–' . ( (int) $sy + 1 ); ?>. Συνέχεια;');">Επαναφορά πανελλαδικών αργιών</button> <span style="color:#646970">Επαναφέρει το πεδίο με τις αργίες της σχολικής χρονιάς <?php echo (int) $sy . '–' . ( (int) $sy + 1 ); ?>, αν το έχετε τροποποιήσει ή διαγράψει κατά λάθος.</span></p>
+					<p style="margin:0"><button type="submit" form="g5d-fill-holidays" class="button" onclick="return confirm('Το πεδίο «Πανελλαδικές αργίες» θα αντικατασταθεί με τις αργίες της σχολικής χρονιάς <?php echo (int) $sy . '–' . ( (int) $sy + 1 ); ?>. Συνέχεια;');">Επαναφορά πανελλαδικών αργιών</button> <span style="color:#3c434a">Επαναφέρει το πεδίο με τις αργίες της σχολικής χρονιάς <?php echo (int) $sy . '–' . ( (int) $sy + 1 ); ?>, αν το έχετε τροποποιήσει ή διαγράψει κατά λάθος.</span></p>
 				</div>
 			</div>
 			<div class="g5d-row">
@@ -845,9 +860,9 @@ function g5d_admin_tab_settings() {
 				<div>
 					<textarea id="g5d-holidays-local" class="large-text code" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[holidays_local]" rows="3"><?php echo esc_textarea( $s['holidays_local'] ); ?></textarea>
 					<?php if ( $bad_local ) : ?>
-						<p style="color:#b32d2e"><strong>Δεν αναγνωρίστηκαν:</strong> <?php echo esc_html( implode( ' · ', $bad_local ) ); ?></p>
+						<p style="color:#b32d2e"><strong>Δεν αναγνωρίστηκαν:</strong> <?php echo esc_html( implode( ', ', $bad_local ) ); ?></p>
 					<?php endif; ?>
-					<p class="description">Καταχωρίστε τις τοπικές αργίες του σχολείου ή της περιοχής σας, μία ανά γραμμή. Χωρίς έτος, η αργία ισχύει κάθε χρόνο: <code>11-08 | Πολιούχος</code>. Με έτος, ισχύει μόνο για τις ημερομηνίες που ορίζετε: <code>2027-05-20 έως 2027-05-21 | Επέτειος</code>. Οι αργίες δεν προσμετρώνται στην προθεσμία.</p>
+					<p class="description">Μία αργία ανά γραμμή, <strong>πρώτα ο μήνας και μετά η ημέρα</strong>. Για τις 21 Νοεμβρίου κάθε χρόνο γράψτε <code>11-21 | Πολιούχος</code>. Για συγκεκριμένη χρονιά γράψτε και το έτος: <code>2027-05-20 έως 2027-05-21 | Επέτειος</code>.</p>
 				</div>
 			</div>
 		</section>
@@ -871,7 +886,7 @@ function g5d_admin_tab_settings() {
 				</div>
 			</div>
 			<div class="g5d-row">
-				<div class="g5d-lbl"><label for="g5d_calendar_id">ID ημερολογίου</label></div>
+				<div class="g5d-lbl"><label for="g5d_calendar_id">Αναγνωριστικό ημερολογίου</label></div>
 				<div>
 					<input type="text" id="g5d_calendar_id" class="large-text code" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[calendar_id]" value="<?php echo esc_attr( $s['calendar_id'] ); ?>">
 					<p class="description">Google Calendar → Ρυθμίσεις του ημερολογίου → «Ενσωμάτωση ημερολογίου» → «Αναγνωριστικό ημερολογίου».</p>
@@ -880,20 +895,20 @@ function g5d_admin_tab_settings() {
 			<div class="g5d-row">
 				<div class="g5d-lbl">Κατάσταση συγχρονισμού</div>
 				<div>
-					<p style="margin:0 0 10px">Εγκεκριμένες δράσεις στη βάση: <strong><?php echo esc_html( $approved ); ?></strong>. Η σελίδα του προγράμματος τις διαβάζει απευθείας από εδώ.</p>
+					<p style="margin:0 0 10px">Εγκεκριμένες δράσεις: <strong><?php echo esc_html( $approved ); ?></strong>. Αν κάποια λείπει από το Google Calendar, πατήστε το κουμπί.</p>
 					<button type="submit" form="g5d-resync-form" class="button" formnovalidate>Επανάληψη συγχρονισμού με το Google Calendar</button>
 				</div>
 			</div>
 		</section>
 
 		<section class="g5d-card">
-			<div class="g5d-card-head"><span class="g5d-num">5</span><h2 class="g5d-card-title">Δεδομένα</h2><span class="g5d-card-sub">τι γίνεται με τις υποβολές και τις ρυθμίσεις</span></div>
+			<div class="g5d-card-head"><span class="g5d-num">5</span><h2 class="g5d-card-title">Δεδομένα</h2><span class="g5d-card-sub">τι γίνεται με τις αιτήσεις και τις ρυθμίσεις</span></div>
 			<div class="g5d-row">
 				<div class="g5d-lbl">Διαγραφή πρόσθετου</div>
 				<div class="g5d-danger">
 					<label><input type="checkbox" name="<?php echo $n; // phpcs:ignore WordPress.Security.EscapeOutput ?>[delete_data]" value="1" <?php checked( ! empty( $s['delete_data'] ) ); ?>> Να διαγράφονται όλα τα δεδομένα όταν διαγράφεται το πρόσθετο</label>
-					<p class="description">Αν η επιλογή παραμείνει απενεργοποιημένη (προτείνεται), οι υποβολές και οι ρυθμίσεις παραμένουν στη βάση δεδομένων. Έτσι, αν το πρόσθετο διαγραφεί και εγκατασταθεί ξανά, τα δεδομένα θα είναι διαθέσιμα όπως πριν.</p>
-					<p class="description">Ενεργοποιήστε αυτή την επιλογή μόνο αν θέλετε, κατά τη διαγραφή του πρόσθετου, να διαγραφούν οριστικά όλες οι υποβολές και οι ρυθμίσεις του. Οι εγγραφές στο Google Calendar δεν διαγράφονται σε καμία περίπτωση.</p>
+					<p class="description">Αν η επιλογή παραμείνει απενεργοποιημένη (προτείνεται), οι αιτήσεις και οι ρυθμίσεις παραμένουν στη βάση δεδομένων. Έτσι, αν το πρόσθετο διαγραφεί και εγκατασταθεί ξανά, τα δεδομένα θα είναι διαθέσιμα όπως πριν.</p>
+					<p class="description">Ενεργοποιήστε αυτή την επιλογή μόνο αν θέλετε, κατά τη διαγραφή του πρόσθετου, να διαγραφούν οριστικά όλες οι αιτήσεις και οι ρυθμίσεις του. Οι εγγραφές στο Google Calendar δεν διαγράφονται σε καμία περίπτωση.</p>
 				</div>
 			</div>
 		</section>
@@ -1018,7 +1033,7 @@ function g5d_export_csv_action() {
 		}
 	);
 
-	$headers = array( 'Ημερομηνία', 'Έως', 'Ώρα από', 'Ώρα έως', 'Τύπος δράσης', 'Τίτλος δράσης', 'Χώρος', 'Τμήματα', 'Ομάδα', 'Μάθημα / θεματικός άξονας', 'Αριθμός μαθητών', 'Υπεύθυνοι εκπ/κοί', 'Συνοδοί εκπ/κοί', 'Αναπληρωτές συνοδοί εκπ/κοί', 'Μέσα μεταφοράς', 'Σύντομη περιγραφή', 'Υλικά' );
+	$headers = array( 'Ημερομηνία', 'Έως', 'Ώρα από', 'Ώρα έως', 'Τύπος δράσης', 'Τίτλος δράσης', 'Χώρος', 'Τμήματα', 'Ομάδα', 'Μάθημα / θεματικός άξονας', 'Αριθμός μαθητών', 'Υπεύθυνοι εκπαιδευτικοί', 'Συνοδοί εκπαιδευτικοί', 'Αναπληρωτές συνοδοί εκπαιδευτικοί', 'Μέσα μεταφοράς', 'Σύντομη περιγραφή', 'Υλικά' );
 
 	nocache_headers();
 	header( 'Content-Type: text/csv; charset=utf-8' );
